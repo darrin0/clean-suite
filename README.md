@@ -5,8 +5,8 @@
 | App | Monogram | Color | Live URL | Local Folder |
 |---|---|---|---|---|
 | **Clean Suite** | `CS` | Slate `#0f172a` | https://clean-suite.tvstandselect.workers.dev | `clean-suite` |
-| **Clean AI** | `CA` | Teal `#0f766e` | https://clean-gemini.tvstandselect.workers.dev | `clean-gemini` |
-| **Clean Play** | `CP` | Emerald `#15803d` | https://clean-player.tvstandselect.workers.dev | `clean-player` |
+| **Clean AI** | `CA` | Deep Violet `#6d28d9` | https://clean-gemini.tvstandselect.workers.dev | `clean-gemini` |
+| **Clean Music** | `CM` | Emerald `#15803d` | https://clean-player.tvstandselect.workers.dev | `clean-player` |
 | **Clean Browse** | `CB` | Royal Blue `#1d4ed8` | https://cleanbrowse.tvstandselect.workers.dev | `CleanBrowse` |
 
 ---
@@ -18,7 +18,7 @@ If you purchase a custom domain on Cloudflare (for example `cleansuite.app`), yo
 1. In **Cloudflare Dashboard → Workers & Pages**, open each Worker → **Settings → Domains & Routes → Add → Custom Domain**:
    - `clean-suite` → `cleansuite.app` (and `www.cleansuite.app`)
    - `clean-gemini` (Clean AI) → `ai.cleansuite.app`
-   - `clean-player` (Clean Play) → `play.cleansuite.app`
+   - `clean-player` (Clean Music) → `music.cleansuite.app`
    - `cleanbrowse` (Clean Browse) → `browse.cleansuite.app`
 2. Update the 3 `href` links in `clean-suite/index.html` and the `Clean Suite` links in each app to your new domain.
 

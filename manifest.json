@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Clean Suite",
   "short_name": "Clean Suite",
-  "description": "Shared launcher hub for Clean AI, Clean Play, and Clean Browse — zero-media, family-safe apps.",
+  "description": "Shared launcher hub for Clean AI, Clean Music, and Clean Browse — zero-media, family-safe apps.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
