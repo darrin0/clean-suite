@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; media-src 'none'; frame-src 'none'; object-src 'none'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self';"
+  />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Clean Suite" />
+  <meta name="description" content="Clean Suite — Family-safe, zero-media apps: Clean AI, Clean Play, and Clean Browse." />
+  <title>Clean Suite — Family-Safe, Zero-Media Apps</title>
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="hub-shell">
+    <header class="hub-header">
+      <div class="brand-group">
+        <div class="emblem emblem-suite" aria-hidden="true">CS</div>
+        <div>
+          <h1 class="brand-title">Clean Suite</h1>
+          <div class="brand-sub">Family-Safe · Zero-Media Apps</div>
+        </div>
+      </div>
+      <button type="button" class="install-btn hidden" id="installHubBtn">Install Hub</button>
+    </header>
+
+    <main class="hub-main">
+      <section class="hero">
+        <h2 class="hero-heading">Safe, distraction-free tools for the whole family.</h2>
+        <p class="hero-copy">
+          Every Clean Suite app removes images, videos, and inappropriate content so kids can learn, listen, and read safely.
+        </p>
+      </section>
+
+      <section class="apps-grid" aria-label="Clean Suite Applications">
+        <a class="app-card card-ai" href="https://clean-gemini.tvstandselect.workers.dev">
+          <div class="card-top">
+            <div class="emblem emblem-ai" aria-hidden="true">CA</div>
+            <div class="card-titles">
+              <h3 class="card-name">Clean AI</h3>
+              <span class="card-tag tag-ai">Text-Only AI</span>
+            </div>
+          </div>
+          <p class="card-desc">
+            Kid-safe AI learning assistant for science, homework help, riddles, and stories with strict topic blocks and PIN-locked Parent Controls.
+          </p>
+          <div class="card-footer">
+            <span>Zero Images · 13 Safety Filters</span>
+            <span class="open-label">Open &rarr;</span>
+          </div>
+        </a>
+
+        <a class="app-card card-play" href="https://clean-player.tvstandselect.workers.dev">
+          <div class="card-top">
+            <div class="emblem emblem-play" aria-hidden="true">CP</div>
+            <div class="card-titles">
+              <h3 class="card-name">Clean Play</h3>
+              <span class="card-tag tag-play">Audio-Only Music</span>
+            </div>
+          </div>
+          <p class="card-desc">
+            Stream playlists, curated radio, and clean RSS podcasts with zero album art, zero video, and profanity muting.
+          </p>
+          <div class="card-footer">
+            <span>No Album Art · Clean Lyrics</span>
+            <span class="open-label">Open &rarr;</span>
+          </div>
+        </a>
+
+        <a class="app-card card-browse" href="https://cleanbrowse.tvstandselect.workers.dev">
+          <div class="card-top">
+            <div class="emblem emblem-browse" aria-hidden="true">CB</div>
+            <div class="card-titles">
+              <h3 class="card-name">Clean Browse</h3>
+              <span class="card-tag tag-browse">Text-Only Web</span>
+            </div>
+          </div>
+          <p class="card-desc">
+            Read articles and search the web with images, ads, videos, and profanity stripped before pages ever reach the screen.
+          </p>
+          <div class="card-footer">
+            <span>Zero Media · Profanity Blocked</span>
+            <span class="open-label">Open &rarr;</span>
+          </div>
+        </a>
+      </section>
+    </main>
+
+    <footer class="hub-footer">
+      Clean Suite &middot; Install any app individually to your home screen for full-screen standalone mode.
+    </footer>
+  </div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

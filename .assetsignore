@@ -1,0 +1,8 @@
+src/
+wrangler.jsonc
+.assetsignore
+.git/
+.gitattributes
+.gitignore
+README.md
+node_modules/
