@@ -2,6 +2,14 @@ const installBtn = document.getElementById("installHubBtn");
 let deferredPrompt = null;
 
 if ("serviceWorker" in navigator) {
+  let swReloading = false;
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (hadController && !swReloading) {
+      swReloading = true;
+      window.location.reload();
+    }
+  });
   navigator.serviceWorker.register("/sw.js").catch(() => {});
 }
 
