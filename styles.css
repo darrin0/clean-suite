@@ -26,7 +26,7 @@
   box-sizing: border-box;
 }
 
-img,
+img:not(.brand-logo),
 picture,
 svg,
 video,
@@ -78,39 +78,20 @@ body {
   gap: 12px;
 }
 
-.emblem {
-  position: relative;
-  width: 46px;
-  height: 46px;
-  border-radius: 50%;
-  color: #ffffff;
-  font-weight: 800;
-  font-size: 15.5px;
-  letter-spacing: 0.02em;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.brand-logo {
+  display: block;
+  width: 54px;
+  height: 54px;
   flex-shrink: 0;
-  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.16);
-}
-
-.emblem::after {
-  content: "";
-  position: absolute;
-  inset: 4px;
-  border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.35);
+  object-fit: contain;
+  user-select: none;
   pointer-events: none;
 }
 
-.emblem-suite { background-color: var(--suite); }
-.emblem-suite::after { border-color: rgba(45, 212, 191, 0.55); }
-.emblem-ai { background-color: var(--ai); }
-.emblem-ai::after { border-color: rgba(196, 181, 253, 0.65); }
-.emblem-music { background-color: var(--music); }
-.emblem-music::after { border-color: rgba(134, 239, 172, 0.62); }
-.emblem-browse { background-color: var(--browse); }
-.emblem-browse::after { border-color: rgba(147, 197, 253, 0.65); }
+.brand-logo-header {
+  width: 50px;
+  height: 50px;
+}
 
 .brand-title {
   margin: 0;
