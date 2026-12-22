@@ -7,7 +7,7 @@
 | **Clean Suite** | `CS` | Slate `#0f172a` | https://clean-suite.tvstandselect.workers.dev | `clean-suite` |
 | **Clean AI** | `CA` | Deep Violet `#6d28d9` | https://clean-gemini.tvstandselect.workers.dev | `clean-gemini` |
 | **Clean Music** | `CM` | Emerald `#15803d` | https://clean-player.tvstandselect.workers.dev | `clean-player` |
-| **Clean Browse** | `CB` | Royal Blue `#1d4ed8` | https://cleanbrowse.tvstandselect.workers.dev | `CleanBrowse` |
+| **Clean Browser** | `CB` | Royal Blue `#1d4ed8` | https://cleanbrowse.tvstandselect.workers.dev | `CleanBrowse` |
 
 ---
 
@@ -19,7 +19,7 @@ If you purchase a custom domain on Cloudflare (for example `cleansuite.app`), yo
    - `clean-suite` → `cleansuite.app` (and `www.cleansuite.app`)
    - `clean-gemini` (Clean AI) → `ai.cleansuite.app`
    - `clean-player` (Clean Music) → `music.cleansuite.app`
-   - `cleanbrowse` (Clean Browse) → `browse.cleansuite.app`
+   - `cleanbrowse` (Clean Browser) → `browse.cleansuite.app`
 2. Update the 3 `href` links in `clean-suite/index.html` and the `Clean Suite` links in each app to your new domain.
 
 ## Publishing `clean-suite` to GitHub
