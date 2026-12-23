@@ -85,10 +85,10 @@ if (installBtn) {
       } catch {
         // ignore cancellation
       }
-      showInstallGuide(getInstallHint("Clean Suite"));
+      showInstallGuide(getInstallHint("Clean Studio"));
       return;
     }
-    showInstallGuide(getInstallHint("Clean Suite"));
+    showInstallGuide(getInstallHint("Clean Studio"));
   });
 }
 

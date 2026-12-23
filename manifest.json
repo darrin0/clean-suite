@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "Clean Suite",
-  "short_name": "Clean Suite",
+  "name": "Clean Studio",
+  "short_name": "Clean Studio",
   "description": "Shared launcher hub for Clean AI, Clean Music, and Clean Browser — zero-media, family-safe apps.",
   "start_url": "/",
   "scope": "/",

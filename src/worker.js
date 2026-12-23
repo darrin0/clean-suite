@@ -46,7 +46,7 @@ export default {
 
       const isAllowedIcon = ALLOWED_ICONS.has(pathname);
       if (BLOCKED_MEDIA_EXTENSIONS.test(pathname) && !isAllowedIcon) {
-        return new Response("Images and media are blocked in Clean Suite.", {
+        return new Response("Images and media are blocked in Clean Studio.", {
           status: 403,
           headers: applyHeaders(new Headers({ "Content-Type": "text/plain; charset=utf-8" })),
         });
@@ -56,7 +56,7 @@ export default {
       const headers = applyHeaders(new Headers(assetRes.headers));
       const ct = (headers.get("Content-Type") || "").toLowerCase();
       if ((ct.startsWith("image/") && !isAllowedIcon) || ct.startsWith("video/") || ct.startsWith("audio/")) {
-        return new Response("Images and media are blocked in Clean Suite.", {
+        return new Response("Images and media are blocked in Clean Studio.", {
           status: 403,
           headers: applyHeaders(new Headers({ "Content-Type": "text/plain; charset=utf-8" })),
         });

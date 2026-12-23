@@ -1,4 +1,4 @@
-const CACHE_NAME = "clean-suite-v7";
+const CACHE_NAME = "clean-studio-v8";
 const SHELL_ASSETS = [
   "/",
   "/index.html",
@@ -46,7 +46,7 @@ self.addEventListener("fetch", (event) => {
   const isAllowedIcon = request.destination === "image" && ALLOWED_ICONS.has(url.pathname);
   if (BLOCKED_DESTINATIONS.has(request.destination) && !isAllowedIcon) {
     event.respondWith(
-      new Response("Media blocked by Clean Suite.", {
+      new Response("Media blocked by Clean Studio.", {
         status: 403,
         headers: { "Content-Type": "text/plain; charset=utf-8" },
       })
