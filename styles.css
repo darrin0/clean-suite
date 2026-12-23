@@ -124,6 +124,35 @@ body {
   background-color: #eef2f6;
 }
 
+.install-guide {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background-color: #e2e8f0;
+  border: 1px solid #cbd5e1;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.install-guide-close {
+  appearance: none;
+  border: 1px solid var(--border);
+  background-color: var(--surface);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 .hub-main {
   flex: 1;
   display: flex;

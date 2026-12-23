@@ -1,5 +1,11 @@
-const installBtn = document.getElementById("installHubBtn");
 let deferredPrompt = null;
+
+// Capture beforeinstallprompt immediately at top-level so it is never missed
+window.addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  deferredPrompt = event;
+  updateHubInstallUI();
+});
 
 if ("serviceWorker" in navigator) {
   let swReloading = false;
@@ -13,27 +19,77 @@ if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("/sw.js").catch(() => {});
 }
 
-window.addEventListener("beforeinstallprompt", (event) => {
-  event.preventDefault();
-  deferredPrompt = event;
-  if (installBtn) installBtn.classList.remove("hidden");
-});
+const installBtn = document.getElementById("installHubBtn");
+const guideBanner = document.getElementById("installGuideBanner");
+const guideText = document.getElementById("installGuideText");
+const guideCloseBtn = document.getElementById("installGuideCloseBtn");
+
+const isStandalone =
+  window.matchMedia("(display-mode: standalone)").matches ||
+  window.navigator.standalone === true;
+
+function getInstallHint(appName) {
+  const ua = navigator.userAgent || "";
+  const isIos = /iPhone|iPad|iPod/i.test(ua);
+  const isAndroid = /Android/i.test(ua);
+  if (isIos) {
+    return `To install ${appName} on iPhone/iPad: tap Share (↑) in Safari, then tap "Add to Home Screen".`;
+  }
+  if (isAndroid) {
+    return `To install ${appName} on Android: tap the Chrome menu (⋮) → "Install app" (or "Add to Home screen").`;
+  }
+  return `To install ${appName}: click the Install icon in your browser's address bar, or open the browser menu (⋮) → "Install ${appName}".`;
+}
+
+function showInstallGuide(message) {
+  if (!guideBanner || !guideText) return;
+  guideText.textContent = message;
+  guideBanner.classList.remove("hidden");
+}
+
+function updateHubInstallUI() {
+  if (!installBtn) return;
+  if (isStandalone) {
+    installBtn.classList.add("hidden");
+    return;
+  }
+  installBtn.classList.remove("hidden");
+  installBtn.textContent = deferredPrompt ? "Install Hub" : "Install Hub";
+}
 
 window.addEventListener("appinstalled", () => {
   deferredPrompt = null;
   if (installBtn) installBtn.classList.add("hidden");
+  if (guideBanner) guideBanner.classList.add("hidden");
 });
+
+if (guideCloseBtn && guideBanner) {
+  guideCloseBtn.addEventListener("click", () => {
+    guideBanner.classList.add("hidden");
+  });
+}
 
 if (installBtn) {
   installBtn.addEventListener("click", async () => {
-    if (!deferredPrompt) return;
-    deferredPrompt.prompt();
-    try {
-      const choice = await deferredPrompt.userChoice;
-      if (choice?.outcome === "accepted") installBtn.classList.add("hidden");
-    } catch {
-      // ignore
+    if (deferredPrompt) {
+      const promptEvent = deferredPrompt;
+      deferredPrompt = null;
+      promptEvent.prompt();
+      try {
+        const choice = await promptEvent.userChoice;
+        if (choice?.outcome === "accepted") {
+          installBtn.classList.add("hidden");
+          if (guideBanner) guideBanner.classList.add("hidden");
+          return;
+        }
+      } catch {
+        // ignore cancellation
+      }
+      showInstallGuide(getInstallHint("Clean Suite"));
+      return;
     }
-    deferredPrompt = null;
+    showInstallGuide(getInstallHint("Clean Suite"));
   });
 }
+
+updateHubInstallUI();
