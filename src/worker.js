@@ -21,6 +21,7 @@ const ALLOWED_ICONS = new Set([
   "/icons/logo-ai.png",
   "/icons/logo-music.png",
   "/icons/logo-browser.png",
+  "/icons/logo-tv.png",
 ]);
 const BLOCKED_MEDIA_EXTENSIONS = /\.(?:png|jpe?g|gif|webp|svg|ico|bmp|avif|tiff?|heic|mp4|webm|mov|m4v|mp3|wav|ogg|pdf)$/i;
 
