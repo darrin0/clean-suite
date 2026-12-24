@@ -240,7 +240,12 @@ async function handleRegister(request, env) {
   const password = String(body.password || "");
   const pin = String(body.pin || "").trim();
   const firstChildName = String(body.firstChildName || "").trim().slice(0, 40);
-  const firstChildAge = body.firstChildAge === "tween_10_13" ? "tween_10_13" : "under_10";
+  const firstChildAge =
+    body.firstChildAge === "teen_14_17"
+      ? "teen_14_17"
+      : body.firstChildAge === "tween_10_13"
+        ? "tween_10_13"
+        : "under_10";
 
   if (!familyName || familyName.length < 2) {
     return jsonResponse({ error: "Please enter a Family Name (at least 2 characters)." }, 400);
@@ -744,7 +749,12 @@ async function handleCreateChild(request, env) {
   const body = await readJson(request);
 
   const name = String(body.name || "").trim().slice(0, 40);
-  const ageBand = body.ageBand === "tween_10_13" ? "tween_10_13" : "under_10";
+  const ageBand =
+    body.ageBand === "teen_14_17"
+      ? "teen_14_17"
+      : body.ageBand === "tween_10_13"
+        ? "tween_10_13"
+        : "under_10";
   if (!name) return jsonResponse({ error: "Please enter a child's name." }, 400);
 
   const countRow = await env.STUDIO_DB.prepare("SELECT COUNT(*) AS cnt FROM children WHERE family_id = ?")
@@ -797,11 +807,13 @@ async function handleUpdateChild(request, env, childId) {
   const body = await readJson(request);
   const name = String(body.name || existing.name).trim().slice(0, 40);
   const ageBand =
-    body.ageBand === "tween_10_13"
-      ? "tween_10_13"
-      : body.ageBand === "under_10"
-        ? "under_10"
-        : existing.age_band;
+    body.ageBand === "teen_14_17"
+      ? "teen_14_17"
+      : body.ageBand === "tween_10_13"
+        ? "tween_10_13"
+        : body.ageBand === "under_10"
+          ? "under_10"
+          : existing.age_band;
   const paused = typeof body.paused === "boolean" ? body.paused : Boolean(existing.paused);
   const policy = body.policy
     ? sanitizeChildPolicy(body.policy, ageBand)

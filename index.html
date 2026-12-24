@@ -189,13 +189,19 @@
             <label class="p-label">First Child's Name (Optional)
               <input type="text" id="regChildName" class="p-input" maxlength="40" placeholder="e.g., Emma" />
             </label>
-            <label class="p-label">Age Preset
+            <label class="p-label">
+              <span class="label-with-help">
+                <span>Starting Setup Preset</span>
+                <button type="button" class="help-icon-btn help-icon-btn-sm" id="regChildAgeHelpBtn" aria-label="Explain starting setup presets" aria-expanded="false" aria-controls="regChildAgeHelpBox" title="What do these presets set?">?</button>
+              </span>
               <select id="regChildAge" class="p-input">
                 <option value="under_10">Young Kids (Under 10)</option>
                 <option value="tween_10_13">Tweens (10–13)</option>
+                <option value="teen_14_17">Teens (14–17)</option>
               </select>
             </label>
           </div>
+          <div class="help-callout hidden" id="regChildAgeHelpBox" role="note"></div>
           <button type="submit" class="p-btn p-btn-primary" id="regSubmitBtn">Create Free Family Account</button>
         </form>
 
@@ -248,13 +254,19 @@
               <label class="p-label">Child's Name
                 <input type="text" id="newChildName" class="p-input" required maxlength="40" placeholder="e.g., Noah" />
               </label>
-              <label class="p-label">Age Band
+              <label class="p-label">
+                <span class="label-with-help">
+                  <span>Starting Setup Preset</span>
+                  <button type="button" class="help-icon-btn help-icon-btn-sm" id="addChildAgeHelpBtn" aria-label="Explain starting setup presets" aria-expanded="false" aria-controls="addChildAgeHelpBox" title="What do these presets set?">?</button>
+                </span>
                 <select id="newChildAge" class="p-input">
                   <option value="under_10">Young Kids (Under 10)</option>
                   <option value="tween_10_13">Tweens (10–13)</option>
+                  <option value="teen_14_17">Teens (14–17)</option>
                 </select>
               </label>
             </div>
+            <div class="help-callout hidden" id="addChildAgeHelpBox" role="note"></div>
             <div class="p-row-end">
               <button type="button" class="p-btn p-btn-secondary p-btn-sm" id="cancelAddChildBtn">Cancel</button>
               <button type="submit" class="p-btn p-btn-primary p-btn-sm">Create Profile</button>
@@ -320,16 +332,22 @@
                 <input type="checkbox" id="ruleAiEnabled" />
               </label>
               <div class="p-grid-2">
-                <label class="p-label">Age Tone Preset
+                <label class="p-label">
+                  <span class="label-with-help">
+                    <span>Age Tone Preset</span>
+                    <button type="button" class="help-icon-btn help-icon-btn-sm" id="aiToneHelpBtn" aria-label="Explain Clean AI Age Tone Preset" aria-expanded="false" aria-controls="aiToneHelpBox" title="What is Age Tone Preset?">?</button>
+                  </span>
                   <select id="ruleAiAge" class="p-input">
-                    <option value="strict_under_10">Strict Kids (&lt;10)</option>
-                    <option value="tween_10_13">Tweens (10–13)</option>
+                    <option value="strict_under_10">Young Kids (&lt;10) — Simple G-rated</option>
+                    <option value="tween_10_13">Tweens (10–13) — Middle-school G/PG</option>
+                    <option value="teen_14_17">Teens (14–17) — High-school / research</option>
                   </select>
                 </label>
                 <label class="p-label">Daily Inquiry Limit (0 = Unlimited)
                   <input type="number" id="ruleAiLimit" class="p-input" min="0" max="200" step="5" />
                 </label>
               </div>
+              <div class="help-callout hidden" id="aiToneHelpBox" role="note"></div>
               <label class="p-toggle">
                 <span>Homework Helper Mode (guides step-by-step)</span>
                 <input type="checkbox" id="ruleAiHomework" />
@@ -614,7 +632,7 @@
     </div>
   </div>
 
-  <script src="/bug-report.js" data-bug-app="studio" data-bug-version="clean-studio-v17"></script>
+  <script src="/bug-report.js" data-bug-app="studio" data-bug-version="clean-studio-v18"></script>
   <script type="module" src="/app.js"></script>
 </body>
 </html>

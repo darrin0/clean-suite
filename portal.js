@@ -38,6 +38,12 @@ const pEls = {
   authHelpBox: document.getElementById("authHelpBox"),
   dashHelpBtn: document.getElementById("dashHelpBtn"),
   dashHelpBox: document.getElementById("dashHelpBox"),
+  regChildAgeHelpBtn: document.getElementById("regChildAgeHelpBtn"),
+  regChildAgeHelpBox: document.getElementById("regChildAgeHelpBox"),
+  addChildAgeHelpBtn: document.getElementById("addChildAgeHelpBtn"),
+  addChildAgeHelpBox: document.getElementById("addChildAgeHelpBox"),
+  aiToneHelpBtn: document.getElementById("aiToneHelpBtn"),
+  aiToneHelpBox: document.getElementById("aiToneHelpBox"),
   authError: document.getElementById("portalAuthError"),
   loginForm: document.getElementById("portalLoginForm"),
   registerForm: document.getElementById("portalRegisterForm"),
@@ -305,7 +311,13 @@ function renderChildrenSection() {
   if (!child) return;
 
   pEls.selectedChildHeading.textContent = child.name;
-  pEls.selectedChildMeta.textContent = `${child.ageBand === "tween_10_13" ? "Tweens (10–13)" : "Young Kids (<10)"} · ${child.deviceCount || 0} paired device(s)${child.paused ? " · PAUSED" : ""}`;
+  const ageLabel =
+    child.ageBand === "teen_14_17"
+      ? "Teens (14–17)"
+      : child.ageBand === "tween_10_13"
+        ? "Tweens (10–13)"
+        : "Young Kids (<10)";
+  pEls.selectedChildMeta.textContent = `${ageLabel} · ${child.deviceCount || 0} paired device(s)${child.paused ? " · PAUSED" : ""}`;
   pEls.pauseChildBtn.textContent = child.paused ? "Resume All Apps" : "Pause All Apps";
 
   renderChildDevices(child.id);
@@ -745,6 +757,28 @@ const DASH_HELP_CONTENT = {
   },
 };
 
+const FIELD_HELP_CONTENT = {
+  ageSetupPreset: {
+    title: "Starting Setup Presets (Simplifies Initial Setup)",
+    bullets: [
+      "Used only to pre-fill sensible starting rules when creating this profile — you can customize any individual setting afterward.",
+      "Young Kids (<10): Clean AI simple G-rated tone & 40/day limit (all topic blocks ON); Clean Browser Approved-Sites-Only ON & flag at 3 redactions; Clean Music Lyric Mute locked & flag at 3 mutes.",
+      "Tweens (10–13): Clean AI middle-school G/PG tone & 60/day limit (all topic blocks ON); Clean Browser full safe web & flag at 5 redactions; Clean Music Lyric Mute locked & flag at 5 mutes.",
+      "Teens (14–17): Clean AI high-school/research tone & 100/day limit (all 8 core safety & zero-image blocks stay permanently locked ON; Politics/News & Mild Scary relaxed by default); Clean Browser full safe web & flag at 8 redactions; Clean Music Auto-Scan allowed & flag at 8 mutes.",
+    ],
+  },
+  aiTonePreset: {
+    title: "What Clean AI Age Tone Preset Controls",
+    bullets: [
+      "Adjusts Clean AI's reading level, vocabulary, and explanation style — not its core safety shield.",
+      "Young Kids (<10): Short paragraphs, cheerful everyday examples, strictly G-rated elementary language.",
+      "Tweens (10–13): Friendly, respectful middle-school G/PG educational explanations.",
+      "Teens (14–17): Mature, direct high-school and research-level writing without talking down to them.",
+      "All 8 core child-safety blocks (adult, self-harm, violence/weapons, drugs, hate speech, profanity, jailbreaks, and zero-image) stay permanently locked ON at every tone level.",
+    ],
+  },
+};
+
 function renderHelpCallout(boxEl, content) {
   if (!boxEl || !content) return;
   boxEl.replaceChildren();
@@ -932,6 +966,24 @@ export function initParentPortal() {
         pEls.dashHelpBox,
         DASH_HELP_CONTENT[portalState.activeTab] || DASH_HELP_CONTENT.children
       );
+    });
+  }
+  if (pEls.regChildAgeHelpBtn) {
+    pEls.regChildAgeHelpBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      toggleHelpBox(pEls.regChildAgeHelpBtn, pEls.regChildAgeHelpBox, FIELD_HELP_CONTENT.ageSetupPreset);
+    });
+  }
+  if (pEls.addChildAgeHelpBtn) {
+    pEls.addChildAgeHelpBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      toggleHelpBox(pEls.addChildAgeHelpBtn, pEls.addChildAgeHelpBox, FIELD_HELP_CONTENT.ageSetupPreset);
+    });
+  }
+  if (pEls.aiToneHelpBtn) {
+    pEls.aiToneHelpBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      toggleHelpBox(pEls.aiToneHelpBtn, pEls.aiToneHelpBox, FIELD_HELP_CONTENT.aiTonePreset);
     });
   }
 

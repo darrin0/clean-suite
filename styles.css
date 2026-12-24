@@ -474,6 +474,19 @@ body {
   color: #ffffff;
 }
 
+.help-icon-btn-sm {
+  margin-left: 0;
+  width: 21px;
+  height: 21px;
+  font-size: 12px;
+}
+
+.label-with-help {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .help-callout {
   background: #eff6ff;
   border: 1px solid #bfdbfe;

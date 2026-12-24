@@ -1,4 +1,4 @@
-const CACHE_NAME = "clean-studio-v17";
+const CACHE_NAME = "clean-studio-v18";
 const SHELL_ASSETS = [
   "/",
   "/index.html",
