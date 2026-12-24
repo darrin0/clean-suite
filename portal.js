@@ -89,6 +89,7 @@ const pEls = {
   inviteCodeVal: document.getElementById("inviteCodeVal"),
   copyInviteLinkBtn: document.getElementById("copyInviteLinkBtn"),
   familyMembersList: document.getElementById("familyMembersList"),
+  bugsFilterType: document.getElementById("bugsFilterType"),
   refreshBugsBtn: document.getElementById("refreshBugsBtn"),
   bugReportsList: document.getElementById("bugReportsList"),
   familySettingsForm: document.getElementById("familySettingsForm"),
@@ -667,30 +668,43 @@ async function loadBugReportsList() {
   pEls.bugReportsList.replaceChildren();
   const loading = document.createElement("div");
   loading.className = "p-hint";
-  loading.textContent = "Loading bug reports...";
+  loading.textContent = "Loading feedback...";
   pEls.bugReportsList.appendChild(loading);
   try {
-    const data = await api("/api/family/bugs?limit=30");
-    const bugs = Array.isArray(data.bugs) ? data.bugs : [];
+    const data = await api("/api/family/bugs?limit=50");
+    const allItems = Array.isArray(data.bugs) ? data.bugs : [];
+    const filterVal = pEls.bugsFilterType ? pEls.bugsFilterType.value : "all";
+    const bugs = allItems.filter((b) => {
+      if (filterVal === "feature") return b.category === "feature";
+      if (filterVal === "bugs") return b.category !== "feature";
+      return true;
+    });
     pEls.bugReportsList.replaceChildren();
     if (bugs.length === 0) {
       const empty = document.createElement("div");
       empty.className = "p-hint";
-      empty.textContent = "No bug reports submitted yet.";
+      empty.textContent = filterVal === "feature"
+        ? "No feature requests submitted yet."
+        : filterVal === "bugs"
+          ? "No bug reports submitted yet."
+          : "No bugs or feature requests submitted yet.";
       pEls.bugReportsList.appendChild(empty);
       return;
     }
     const appNames = { studio: "Clean Studio", ai: "Clean AI", music: "Clean Music", browser: "Clean Browser", tv: "Clean TV" };
     for (const b of bugs) {
+      const isFeature = b.category === "feature";
       const row = document.createElement("div");
       row.className = "device-row";
       const info = document.createElement("div");
       const title = document.createElement("strong");
-      title.textContent = `[${String(b.status || "open").toUpperCase()}] ${appNames[b.app] || b.app}: ${b.summary}`;
+      const kindTag = isFeature ? "FEATURE" : "BUG";
+      title.textContent = `[${kindTag} · ${String(b.status || "open").toUpperCase()}] ${appNames[b.app] || b.app}: ${b.summary}`;
       const sub = document.createElement("div");
       sub.className = "p-hint";
-      const note = b.resolution_note ? ` · Fix: ${b.resolution_note}` : "";
-      sub.textContent = `#${String(b.id || "").slice(0, 8)} · ${b.category || "bug"} · ${b.app_version || ""} · ${new Date(b.created_at).toLocaleString()}${note}`;
+      const detailSnippet = b.steps ? ` — ${String(b.steps).slice(0, 120)}` : "";
+      const note = b.resolution_note ? ` · Note: ${b.resolution_note}` : "";
+      sub.textContent = `#${String(b.id || "").slice(0, 8)} · ${b.app_version || ""} · ${new Date(b.created_at).toLocaleString()}${detailSnippet}${note}`;
       info.append(title, sub);
       row.appendChild(info);
 
@@ -698,14 +712,14 @@ async function loadBugReportsList() {
         const fixBtn = document.createElement("button");
         fixBtn.type = "button";
         fixBtn.className = "p-btn p-btn-secondary p-btn-sm";
-        fixBtn.textContent = "Mark Fixed";
+        fixBtn.textContent = isFeature ? "Mark Done" : "Mark Fixed";
         fixBtn.addEventListener("click", async () => {
           try {
             await api(`/api/family/bugs/${encodeURIComponent(b.id)}`, {
               method: "PUT",
               body: { status: "fixed" },
             });
-            showPortalToast("Marked bug report as fixed.");
+            showPortalToast(isFeature ? "Marked feature request as done." : "Marked bug report as fixed.");
             await loadBugReportsList();
           } catch (err) {
             showPortalToast(err.message, true);
@@ -1319,6 +1333,9 @@ export function initParentPortal() {
     );
   });
 
+  if (pEls.bugsFilterType) {
+    pEls.bugsFilterType.addEventListener("change", loadBugReportsList);
+  }
   if (pEls.refreshBugsBtn) {
     pEls.refreshBugsBtn.addEventListener("click", loadBugReportsList);
   }

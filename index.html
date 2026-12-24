@@ -127,7 +127,7 @@
 
     <footer class="hub-footer">
       Clean Studio &middot; Install any app individually to your home screen for full-screen standalone mode.
-      <button type="button" class="cs-bug-footer-btn" id="reportBugBtn">Report a Bug</button>
+      <button type="button" class="cs-bug-footer-btn" id="reportBugBtn">Bug / Feature</button>
     </footer>
   </div>
 
@@ -595,11 +595,16 @@
           <div class="p-card">
             <div class="p-card-head">
               <div>
-                <div class="p-card-title">Bug Reports Inbox</div>
-                <div class="p-hint">Reports submitted across Clean Studio, AI, Music, Browser &amp; TV.</div>
+                <div class="p-card-title">Bugs &amp; Feature Requests</div>
+                <div class="p-hint">Submitted across Clean Studio, AI, Music, Browser &amp; TV.</div>
               </div>
               <div class="p-btn-group">
-                <button type="button" class="p-btn p-btn-secondary p-btn-sm" data-open-bug-report="1">+ Report Bug</button>
+                <select id="bugsFilterType" class="p-input p-input-sm" aria-label="Filter feedback type">
+                  <option value="all">All</option>
+                  <option value="bugs">Bugs Only</option>
+                  <option value="feature">Features Only</option>
+                </select>
+                <button type="button" class="p-btn p-btn-secondary p-btn-sm" data-open-bug-report="1" data-feedback-mode="feature">+ Feature</button>
                 <button type="button" class="p-btn p-btn-secondary p-btn-sm" id="refreshBugsBtn">Refresh</button>
               </div>
             </div>
@@ -621,7 +626,7 @@
     </div>
   </div>
 
-  <script src="/bug-report.js" data-bug-app="studio" data-bug-version="clean-studio-v22"></script>
+  <script src="/bug-report.js" data-bug-app="studio" data-bug-version="clean-studio-v23"></script>
   <script type="module" src="/app.js"></script>
 </body>
 </html>
