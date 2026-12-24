@@ -94,5 +94,33 @@ if (installBtn) {
   });
 }
 
+// Android standalone PWAs open external links in a Chrome Custom Tab, where Chrome
+// never fires beforeinstallprompt or offers "Install app". Using an Android Chrome
+// Intent URL breaks out directly into full Chrome so 1-tap PWA install works!
+function buildAndroidChromeIntentUrl(httpsUrl) {
+  try {
+    const parsed = new URL(httpsUrl);
+    const hostAndPath = `${parsed.host}${parsed.pathname}${parsed.search}${parsed.hash}`;
+    return `intent://${hostAndPath}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(httpsUrl)};end`;
+  } catch {
+    return httpsUrl;
+  }
+}
+
+function wireAppInstallLinks() {
+  const isAndroid = /Android/i.test(navigator.userAgent || "");
+  document.querySelectorAll(".card-btn-install").forEach((link) => {
+    const rawHref = link.getAttribute("href") || "";
+    if (!rawHref.startsWith("https://")) return;
+    if (isStandalone && isAndroid) {
+      link.setAttribute("href", buildAndroidChromeIntentUrl(rawHref));
+    } else if (!isStandalone) {
+      link.setAttribute("target", "_blank");
+      link.setAttribute("rel", "noopener");
+    }
+  });
+}
+
+wireAppInstallLinks();
 updateHubInstallUI();
 initParentPortal();

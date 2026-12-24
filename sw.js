@@ -1,4 +1,4 @@
-const CACHE_NAME = "clean-studio-v10";
+const CACHE_NAME = "clean-studio-v11";
 const SHELL_ASSETS = [
   "/",
   "/index.html",
@@ -12,6 +12,7 @@ const SHELL_ASSETS = [
   "/icons/logo-ai.png",
   "/icons/logo-music.png",
   "/icons/logo-browser.png",
+  "/icons/logo-tv.png",
 ];
 const ALLOWED_ICONS = new Set([
   "/icons/icon-192.png",
@@ -20,6 +21,7 @@ const ALLOWED_ICONS = new Set([
   "/icons/logo-ai.png",
   "/icons/logo-music.png",
   "/icons/logo-browser.png",
+  "/icons/logo-tv.png",
 ]);
 const BLOCKED_DESTINATIONS = new Set(["image", "video", "audio", "object", "embed", "frame", "iframe"]);
 
