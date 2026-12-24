@@ -353,6 +353,8 @@ function renderChildrenSection() {
 
 function populateChildDropdowns() {
   const prevEvt = pEls.evtFilterChild.value;
+  const prevNotif = pEls.notifChildSelect.value;
+
   pEls.evtFilterChild.replaceChildren();
   const allOpt = document.createElement("option");
   allOpt.value = "";
@@ -360,6 +362,12 @@ function populateChildDropdowns() {
   pEls.evtFilterChild.appendChild(allOpt);
 
   pEls.notifChildSelect.replaceChildren();
+  if (portalState.children.length > 0) {
+    const allNotifOpt = document.createElement("option");
+    allNotifOpt.value = "__all__";
+    allNotifOpt.textContent = `All Children (${portalState.children.length})`;
+    pEls.notifChildSelect.appendChild(allNotifOpt);
+  }
 
   for (const child of portalState.children) {
     const o1 = document.createElement("option");
@@ -373,7 +381,9 @@ function populateChildDropdowns() {
     pEls.notifChildSelect.appendChild(o2);
   }
   pEls.evtFilterChild.value = prevEvt;
-  if (portalState.selectedChildId) {
+  if (prevNotif === "__all__" || portalState.children.some((c) => c.id === prevNotif)) {
+    pEls.notifChildSelect.value = prevNotif;
+  } else if (portalState.selectedChildId) {
     pEls.notifChildSelect.value = portalState.selectedChildId;
   }
 }
@@ -430,14 +440,24 @@ function renderNotificationForm() {
       ? `You have ${portalState.myPushSubscriptionCount} device(s) subscribed for Push Alerts (${portalState.pushSubscriptionCount} total across all parents).`
       : "No device subscribed for your parent account yet. Tap Enable Push Alerts on this device to receive live alerts.";
 
-  const child = portalState.children.find((c) => c.id === pEls.notifChildSelect.value) || getSelectedChild();
+  const isAllSelected = pEls.notifChildSelect.value === "__all__";
+  const child = isAllSelected
+    ? getSelectedChild()
+    : portalState.children.find((c) => c.id === pEls.notifChildSelect.value) || getSelectedChild();
   if (!child) {
     pEls.notifChildCard.classList.add("hidden");
     return;
   }
   pEls.notifChildCard.classList.remove("hidden");
-  pEls.notifChildName.textContent = child.name;
-  pEls.notifChildSelect.value = child.id;
+  pEls.notifChildName.textContent = isAllSelected
+    ? `All Children (${portalState.children.length})`
+    : child.name;
+  pEls.notifChildSelect.value = isAllSelected ? "__all__" : child.id;
+  if (pEls.saveNotifBtn && !pEls.saveNotifBtn.disabled) {
+    const btnText = isAllSelected ? "Apply to All Children" : "Save Notification Rules";
+    pEls.saveNotifBtn.textContent = btnText;
+    pEls.saveNotifBtn.dataset.origText = btnText;
+  }
 
   const n = child.notifications || {};
   document.getElementById("notifHighBlock").value = n.highSeverityBlock || "instant";
@@ -1291,17 +1311,27 @@ export function initParentPortal() {
       pushEnabled: document.getElementById("notifPushToggle").checked,
       emailEnabled: document.getElementById("notifEmailToggle").checked,
     };
+    const isAll = childId === "__all__";
     await runWithSaveFeedback(
       pEls.saveNotifBtn,
       null,
       async () => {
-        await api(`/api/family/children/${encodeURIComponent(childId)}`, {
-          method: "PUT",
-          body: { notifications },
-        });
+        if (isAll) {
+          await api("/api/family/children/all/notifications", {
+            method: "PUT",
+            body: { notifications },
+          });
+        } else {
+          await api(`/api/family/children/${encodeURIComponent(childId)}`, {
+            method: "PUT",
+            body: { notifications },
+          });
+        }
         await refreshPortalData();
       },
-      "Saved notification preferences."
+      isAll
+        ? `Applied notification rules to all ${portalState.children.length} children.`
+        : "Saved notification preferences."
     );
   });
 

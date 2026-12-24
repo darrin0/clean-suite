@@ -847,6 +847,27 @@ async function handleUpdateChild(request, env, childId) {
   });
 }
 
+async function handleUpdateAllChildrenNotifications(request, env) {
+  const auth = await requireParentSession(request, env);
+  if (!auth.ok) return auth.response;
+
+  const body = await readJson(request);
+  const notifications = sanitizeNotificationPrefs(body.notifications || body);
+  const nowIso = new Date().toISOString();
+
+  const res = await env.STUDIO_DB.prepare(
+    `UPDATE children SET notifications_json = ?, updated_at = ? WHERE family_id = ?`
+  )
+    .bind(JSON.stringify(notifications), nowIso, auth.family.id)
+    .run();
+
+  return jsonResponse({
+    ok: true,
+    updatedCount: Number(res?.meta?.changes || 0),
+    notifications,
+  });
+}
+
 async function handleDeleteChild(request, env, childId) {
   const auth = await requireParentSession(request, env);
   if (!auth.ok) return auth.response;
@@ -1254,6 +1275,10 @@ export default {
         }
         if (pathname === "/api/family/children" && request.method === "POST") {
           return await handleCreateChild(request, env);
+        }
+
+        if (pathname === "/api/family/children/all/notifications" && request.method === "PUT") {
+          return await handleUpdateAllChildrenNotifications(request, env);
         }
 
         const childPairMatch = pathname.match(/^\/api\/family\/children\/([^/]+)\/pair$/);
