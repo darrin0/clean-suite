@@ -442,8 +442,11 @@ body {
 .portal-tabs {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  padding-bottom: 12px;
+  border-bottom: 1.5px solid var(--border);
 }
 
 .help-icon-btn {
@@ -516,16 +519,37 @@ body {
   appearance: none;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  gap: 5px;
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text-muted);
   border-radius: 10px;
-  padding: 7px 13px;
+  padding: 7px 11px;
   font-family: inherit;
   font-size: 13px;
   font-weight: 700;
+  white-space: nowrap;
   cursor: pointer;
+}
+
+@media (max-width: 480px) {
+  .auth-switch,
+  .portal-tabs {
+    gap: 4px;
+  }
+
+  .auth-tab,
+  .p-tab {
+    padding: 6px 9px;
+    font-size: 12px;
+  }
+
+  .help-icon-btn {
+    width: 27px;
+    height: 27px;
+    font-size: 13px;
+  }
 }
 
 .auth-tab.active,
