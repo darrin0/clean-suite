@@ -7,14 +7,18 @@ const SESSION_TOKEN_KEY = "clean_studio_parent_token_v1";
 const portalState = {
   token: "",
   family: null,
+  member: null,
+  members: [],
   children: [],
   devices: [],
   selectedChildId: "",
   activeTab: "children",
   unreadAlertCount: 0,
   pushSubscriptionCount: 0,
+  myPushSubscriptionCount: 0,
   emailConfigured: false,
   vapidPublicKey: "",
+  lastInviteLink: "",
 };
 
 const pEls = {
@@ -28,9 +32,11 @@ const pEls = {
   dashView: document.getElementById("portalDashView"),
   authTabLogin: document.getElementById("authTabLogin"),
   authTabRegister: document.getElementById("authTabRegister"),
+  authTabJoin: document.getElementById("authTabJoin"),
   authError: document.getElementById("portalAuthError"),
   loginForm: document.getElementById("portalLoginForm"),
   registerForm: document.getElementById("portalRegisterForm"),
+  joinForm: document.getElementById("portalJoinForm"),
   toast: document.getElementById("portalToast"),
   tabAlertBadge: document.getElementById("tabAlertBadge"),
   childPills: document.getElementById("childPills"),
@@ -62,6 +68,15 @@ const pEls = {
   notifChildName: document.getElementById("notifChildName"),
   notifChildSelect: document.getElementById("notifChildSelect"),
   saveNotifBtn: document.getElementById("saveNotifBtn"),
+  myNotifParentName: document.getElementById("myNotifParentName"),
+  myNotifCustomToggle: document.getElementById("myNotifCustomToggle"),
+  myNotifFields: document.getElementById("myNotifFields"),
+  saveMyNotifBtn: document.getElementById("saveMyNotifBtn"),
+  inviteCoParentBtn: document.getElementById("inviteCoParentBtn"),
+  inviteResultBox: document.getElementById("inviteResultBox"),
+  inviteCodeVal: document.getElementById("inviteCodeVal"),
+  copyInviteLinkBtn: document.getElementById("copyInviteLinkBtn"),
+  familyMembersList: document.getElementById("familyMembersList"),
   familySettingsForm: document.getElementById("familySettingsForm"),
   portalSignOutBtn: document.getElementById("portalSignOutBtn"),
   deleteFamilyForm: document.getElementById("deleteFamilyForm"),
@@ -301,6 +316,34 @@ function populateChildDropdowns() {
 }
 
 function renderNotificationForm() {
+  // Render current parent's personal notification override controls
+  if (portalState.member) {
+    const mp = portalState.member.notifications || {};
+    if (pEls.myNotifParentName) {
+      pEls.myNotifParentName.textContent = portalState.member.displayName || "You";
+    }
+    const useCustom = mp.useChildRules === false;
+    if (pEls.myNotifCustomToggle) pEls.myNotifCustomToggle.checked = useCustom;
+    if (pEls.myNotifFields) pEls.myNotifFields.classList.toggle("hidden", !useCustom);
+    document.getElementById("myNotifHighBlock").value = mp.highSeverityBlock || "instant";
+    document.getElementById("myNotifStdBlock").value = mp.standardBlock || "instant";
+    document.getElementById("myNotifQuestionable").value = mp.questionable || "instant";
+    document.getElementById("myNotifLimitWarn").value = mp.dailyLimitWarning || "instant";
+    document.getElementById("myNotifPushToggle").checked = mp.pushEnabled !== false;
+    document.getElementById("myNotifEmailToggle").checked = Boolean(mp.emailEnabled);
+    const myEmailLbl = document.getElementById("myNotifEmailLabel");
+    if (myEmailLbl) {
+      myEmailLbl.textContent = portalState.emailConfigured
+        ? `Send Email Alerts to ${portalState.member.alertEmail || portalState.member.email}`
+        : "Send Email Alerts to My Email (add RESEND_API_KEY secret in Cloudflare to enable)";
+    }
+  }
+
+  pEls.pushStatusText.textContent =
+    portalState.myPushSubscriptionCount > 0
+      ? `You have ${portalState.myPushSubscriptionCount} device(s) subscribed for Push Alerts (${portalState.pushSubscriptionCount} total across all parents).`
+      : "No device subscribed for your parent account yet. Tap Enable Push Alerts on this device to receive live alerts.";
+
   const child = portalState.children.find((c) => c.id === pEls.notifChildSelect.value) || getSelectedChild();
   if (!child) {
     pEls.notifChildCard.classList.add("hidden");
@@ -321,21 +364,78 @@ function renderNotificationForm() {
   const emailLabel = document.getElementById("notifEmailLabel");
   if (emailLabel) {
     emailLabel.textContent = portalState.emailConfigured
-      ? `Send Instant Email Alerts (to ${portalState.family?.alertEmail || "parent email"})`
+      ? `Send Instant Email Alerts (to each parent's alert email)`
       : "Send Instant Email Alerts (add RESEND_API_KEY secret in Cloudflare to enable email delivery)";
   }
-
-  pEls.pushStatusText.textContent =
-    portalState.pushSubscriptionCount > 0
-      ? `${portalState.pushSubscriptionCount} parent device(s) subscribed for free Web Push alerts.`
-      : "No parent device subscribed yet. Tap Enable Push Alerts on this device to receive live alerts.";
 }
 
 function renderAccountForm() {
   if (!portalState.family) return;
   document.getElementById("acctFamilyName").value = portalState.family.familyName || "";
-  document.getElementById("acctAlertEmail").value = portalState.family.alertEmail || "";
+  document.getElementById("acctDisplayName").value = portalState.member?.displayName || "Parent";
+  document.getElementById("acctAlertEmail").value = portalState.member?.alertEmail || portalState.family.alertEmail || "";
   document.getElementById("acctNewPin").value = "";
+
+  // Only family owner sees permanent full-family delete form
+  if (pEls.deleteFamilyForm) {
+    const isOwner = !portalState.member || portalState.member.role === "owner";
+    pEls.deleteFamilyForm.classList.toggle("hidden", !isOwner);
+  }
+
+  // Render Parents & Co-Parents list
+  if (pEls.familyMembersList) {
+    pEls.familyMembersList.replaceChildren();
+    const list = portalState.members || [];
+    for (const m of list) {
+      const row = document.createElement("div");
+      row.className = "device-row";
+
+      const info = document.createElement("div");
+      const title = document.createElement("strong");
+      const isMe = portalState.member && m.id === portalState.member.id;
+      const roleLabel = m.role === "owner" ? "Owner" : "Co-Parent";
+      title.textContent = `${m.displayName}${isMe ? " (You)" : ""} · ${roleLabel}`;
+      const sub = document.createElement("div");
+      sub.className = "p-hint";
+      sub.textContent = `${m.email} · ${m.pushCount || 0} push device(s)`;
+      info.append(title, sub);
+      row.appendChild(info);
+
+      const canRemove =
+        m.role !== "owner" &&
+        (isMe || (portalState.member && portalState.member.role === "owner"));
+      if (canRemove) {
+        const rmBtn = document.createElement("button");
+        rmBtn.type = "button";
+        rmBtn.className = "p-btn p-btn-secondary p-btn-sm";
+        rmBtn.textContent = isMe ? "Leave Family" : "Remove";
+        rmBtn.addEventListener("click", async () => {
+          const ok = window.confirm(
+            isMe
+              ? "Leave this family account? You will no longer manage these children or receive alerts."
+              : `Remove ${m.displayName} (${m.email}) from your family account?`
+          );
+          if (!ok) return;
+          try {
+            const res = await api(`/api/family/members/${encodeURIComponent(m.id)}`, { method: "DELETE" });
+            if (res.leftFamily) {
+              saveToken("");
+              await refreshPortalData({ silent: true });
+              closePortal();
+            } else {
+              showPortalToast(`Removed ${m.displayName}.`);
+              await refreshPortalData();
+            }
+          } catch (err) {
+            showPortalToast(err.message, true);
+          }
+        });
+        row.appendChild(rmBtn);
+      }
+
+      pEls.familyMembersList.appendChild(row);
+    }
+  }
 }
 
 async function loadEventsFeed() {
@@ -491,15 +591,20 @@ async function refreshPortalData({ silent = false } = {}) {
   try {
     const data = await api("/api/family/me");
     portalState.family = data.family;
+    portalState.member = data.member || null;
+    portalState.members = data.members || [];
     portalState.children = data.children || [];
     portalState.devices = data.devices || [];
     portalState.unreadAlertCount = data.unreadAlertCount || 0;
     portalState.pushSubscriptionCount = data.pushSubscriptionCount || 0;
+    portalState.myPushSubscriptionCount = data.myPushSubscriptionCount || 0;
     portalState.emailConfigured = Boolean(data.emailConfigured);
     portalState.vapidPublicKey = data.vapidPublicKey || "";
 
     pEls.title.textContent = `${data.family.familyName} — Parent Portal`;
-    pEls.sub.textContent = data.family.email;
+    pEls.sub.textContent = portalState.member
+      ? `${portalState.member.displayName} (${portalState.member.email})`
+      : data.family.email;
     pEls.authView.classList.add("hidden");
     pEls.dashView.classList.remove("hidden");
 
@@ -584,22 +689,20 @@ export function initParentPortal() {
     if (e.target === pEls.backdrop) closePortal();
   });
 
-  // Auth switcher
-  pEls.authTabLogin.addEventListener("click", () => {
-    pEls.authTabLogin.classList.add("active");
-    pEls.authTabRegister.classList.remove("active");
-    pEls.loginForm.classList.remove("hidden");
-    pEls.registerForm.classList.add("hidden");
+  // Auth switcher (Sign In / Create Family / Join with Invite)
+  const setAuthTab = (mode) => {
+    pEls.authTabLogin.classList.toggle("active", mode === "login");
+    pEls.authTabRegister.classList.toggle("active", mode === "register");
+    if (pEls.authTabJoin) pEls.authTabJoin.classList.toggle("active", mode === "join");
+    pEls.loginForm.classList.toggle("hidden", mode !== "login");
+    pEls.registerForm.classList.toggle("hidden", mode !== "register");
+    if (pEls.joinForm) pEls.joinForm.classList.toggle("hidden", mode !== "join");
     showAuthError("");
-  });
+  };
 
-  pEls.authTabRegister.addEventListener("click", () => {
-    pEls.authTabRegister.classList.add("active");
-    pEls.authTabLogin.classList.remove("active");
-    pEls.registerForm.classList.remove("hidden");
-    pEls.loginForm.classList.add("hidden");
-    showAuthError("");
-  });
+  pEls.authTabLogin.addEventListener("click", () => setAuthTab("login"));
+  pEls.authTabRegister.addEventListener("click", () => setAuthTab("register"));
+  if (pEls.authTabJoin) pEls.authTabJoin.addEventListener("click", () => setAuthTab("join"));
 
   pEls.loginForm.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -628,6 +731,7 @@ export function initParentPortal() {
         method: "POST",
         body: {
           familyName: document.getElementById("regFamilyName").value,
+          displayName: document.getElementById("regDisplayName").value,
           email: document.getElementById("regEmail").value,
           password: document.getElementById("regPassword").value,
           pin: document.getElementById("regPin").value,
@@ -638,11 +742,35 @@ export function initParentPortal() {
       saveToken(data.token);
       await refreshPortalData();
       switchPortalTab("children");
-      showPortalToast("Family account created! Pair your child's devices below.");
+      showPortalToast("Family account created! Pair your child's devices or invite a co-parent in Account.");
     } catch (err) {
       showAuthError(err.message);
     }
   });
+
+  if (pEls.joinForm) {
+    pEls.joinForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      showAuthError("");
+      try {
+        const data = await api("/api/family/join", {
+          method: "POST",
+          body: {
+            inviteCode: document.getElementById("joinInviteCode").value,
+            displayName: document.getElementById("joinDisplayName").value,
+            email: document.getElementById("joinEmail").value,
+            password: document.getElementById("joinPassword").value,
+          },
+        });
+        saveToken(data.token);
+        await refreshPortalData();
+        switchPortalTab("children");
+        showPortalToast(`Welcome! You joined ${data.family?.familyName || "the family"} as a Co-Parent.`);
+      } catch (err) {
+        showAuthError(err.message);
+      }
+    });
+  }
 
   // Dashboard Tabs
   document.querySelectorAll(".p-tab").forEach((btn) => {
@@ -796,7 +924,41 @@ export function initParentPortal() {
     }
   });
 
-  // Notifications Tab
+  // Notifications Tab (Personal Parent Overrides + Shared Child Defaults)
+  if (pEls.myNotifCustomToggle && pEls.myNotifFields) {
+    pEls.myNotifCustomToggle.addEventListener("change", () => {
+      pEls.myNotifFields.classList.toggle("hidden", !pEls.myNotifCustomToggle.checked);
+    });
+  }
+  if (pEls.saveMyNotifBtn) {
+    pEls.saveMyNotifBtn.addEventListener("click", async () => {
+      const useChildRules = !(pEls.myNotifCustomToggle && pEls.myNotifCustomToggle.checked);
+      const notifications = {
+        useChildRules,
+        highSeverityBlock: document.getElementById("myNotifHighBlock").value,
+        standardBlock: document.getElementById("myNotifStdBlock").value,
+        questionable: document.getElementById("myNotifQuestionable").value,
+        dailyLimitWarning: document.getElementById("myNotifLimitWarn").value,
+        pushEnabled: document.getElementById("myNotifPushToggle").checked,
+        emailEnabled: document.getElementById("myNotifEmailToggle").checked,
+      };
+      try {
+        await api("/api/family/member/preferences", {
+          method: "PUT",
+          body: { notifications },
+        });
+        await refreshPortalData();
+        showPortalToast(
+          useChildRules
+            ? "Updated: you'll follow the shared child notification rules."
+            : "Saved your personal notification preferences!"
+        );
+      } catch (err) {
+        showPortalToast(err.message, true);
+      }
+    });
+  }
+
   pEls.notifChildSelect.addEventListener("change", renderNotificationForm);
   pEls.enablePushBtn.addEventListener("click", () => {
     enableWebPushOnThisDevice().catch((err) => showPortalToast(err.message, true));
@@ -832,6 +994,33 @@ export function initParentPortal() {
     }
   });
 
+  // Co-Parent Invite Generator
+  if (pEls.inviteCoParentBtn) {
+    pEls.inviteCoParentBtn.addEventListener("click", async () => {
+      try {
+        const res = await api("/api/family/invites", { method: "POST" });
+        portalState.lastInviteLink = res.inviteLink || "";
+        if (pEls.inviteCodeVal) pEls.inviteCodeVal.textContent = res.formattedCode || res.code;
+        if (pEls.inviteResultBox) pEls.inviteResultBox.classList.remove("hidden");
+        showPortalToast("Co-Parent invite code generated (valid 48 hours).");
+      } catch (err) {
+        showPortalToast(err.message, true);
+      }
+    });
+  }
+
+  if (pEls.copyInviteLinkBtn) {
+    pEls.copyInviteLinkBtn.addEventListener("click", async () => {
+      if (!portalState.lastInviteLink) return;
+      try {
+        await navigator.clipboard.writeText(portalState.lastInviteLink);
+        showPortalToast("Invite link copied! Text or email it to your co-parent.");
+      } catch {
+        window.prompt("Copy this Co-Parent invite link:", portalState.lastInviteLink);
+      }
+    });
+  }
+
   // Family Account Settings
   pEls.familySettingsForm.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -839,6 +1028,7 @@ export function initParentPortal() {
       await api("/api/family/settings", {
         method: "PUT",
         body: {
+          displayName: document.getElementById("acctDisplayName").value,
           familyName: document.getElementById("acctFamilyName").value,
           alertEmail: document.getElementById("acctAlertEmail").value,
           newPin: document.getElementById("acctNewPin").value,
@@ -876,10 +1066,22 @@ export function initParentPortal() {
     }
   });
 
-  // Silent boot check for unread alert badge & ?portal=alerts deep-link
+  // Silent boot check for unread alert badge, ?invite= co-parent join link, & ?portal=alerts deep-link
   refreshPortalData({ silent: true }).then((signedIn) => {
-    const portalParam = new URLSearchParams(window.location.search).get("portal");
-    if (portalParam) {
+    const params = new URLSearchParams(window.location.search);
+    const inviteParam = params.get("invite");
+    const portalParam = params.get("portal");
+    if (inviteParam && !signedIn) {
+      const codeInput = document.getElementById("joinInviteCode");
+      if (codeInput) codeInput.value = inviteParam.trim().toUpperCase();
+      pEls.backdrop.classList.remove("hidden");
+      setAuthTab("join");
+      try {
+        const cleanUrl = new URL(window.location.href);
+        cleanUrl.searchParams.delete("invite");
+        window.history.replaceState({}, "", cleanUrl.toString());
+      } catch {}
+    } else if (portalParam) {
       openPortal(portalParam === "alerts" ? "alerts" : "children");
     } else if (signedIn) {
       updateUnreadBadges();

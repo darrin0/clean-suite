@@ -144,7 +144,8 @@
       <div class="portal-body" id="portalAuthView">
         <div class="auth-switch">
           <button type="button" class="auth-tab active" id="authTabLogin">Sign In</button>
-          <button type="button" class="auth-tab" id="authTabRegister">Create Family Account</button>
+          <button type="button" class="auth-tab" id="authTabRegister">Create Family</button>
+          <button type="button" class="auth-tab" id="authTabJoin">Join with Invite</button>
         </div>
 
         <div class="portal-error hidden" id="portalAuthError" role="alert"></div>
@@ -160,9 +161,14 @@
         </form>
 
         <form id="portalRegisterForm" class="portal-form hidden">
-          <label class="p-label">Family Name
-            <input type="text" id="regFamilyName" class="p-input" required maxlength="60" placeholder="e.g., The Smith Family" />
-          </label>
+          <div class="p-grid-2">
+            <label class="p-label">Family Name
+              <input type="text" id="regFamilyName" class="p-input" required maxlength="60" placeholder="e.g., The Smith Family" />
+            </label>
+            <label class="p-label">Your Name
+              <input type="text" id="regDisplayName" class="p-input" required maxlength="40" placeholder="e.g., Mom or Alex" />
+            </label>
+          </div>
           <label class="p-label">Parent Email
             <input type="email" id="regEmail" class="p-input" required autocomplete="email" placeholder="parent@example.com" />
           </label>
@@ -186,6 +192,25 @@
             </label>
           </div>
           <button type="submit" class="p-btn p-btn-primary" id="regSubmitBtn">Create Free Family Account</button>
+        </form>
+
+        <form id="portalJoinForm" class="portal-form hidden">
+          <div class="p-hint">Have an invite code from your co-parent? Create your own private login to manage the same children and set your own alert preferences.</div>
+          <div class="p-grid-2">
+            <label class="p-label">Co-Parent Invite Code
+              <input type="text" id="joinInviteCode" class="p-input" required maxlength="12" placeholder="e.g., A7K9-M2P4" />
+            </label>
+            <label class="p-label">Your Name
+              <input type="text" id="joinDisplayName" class="p-input" required maxlength="40" placeholder="e.g., Dad or Sarah" />
+            </label>
+          </div>
+          <label class="p-label">Your Email
+            <input type="email" id="joinEmail" class="p-input" required autocomplete="email" placeholder="coparent@example.com" />
+          </label>
+          <label class="p-label">Create Your Password (8+ chars)
+            <input type="password" id="joinPassword" class="p-input" required minlength="8" autocomplete="new-password" placeholder="Create password" />
+          </label>
+          <button type="submit" class="p-btn p-btn-primary" id="joinSubmitBtn">Join Family Account</button>
         </form>
       </div>
 
@@ -403,9 +428,60 @@
             </div>
           </div>
 
+          <div class="p-card" id="myNotifCard">
+            <div class="p-card-title">My Personal Alert Preferences (<span id="myNotifParentName">You</span>)</div>
+            <div class="p-hint">Each parent can either follow the shared child rules below or customize their own personal alert thresholds.</div>
+            <label class="p-toggle">
+              <span>Customize my own personal alert rules (override child defaults for just me)</span>
+              <input type="checkbox" id="myNotifCustomToggle" />
+            </label>
+            <div id="myNotifFields" class="hidden">
+              <div class="p-grid-2">
+                <label class="p-label">My Urgent Blocks
+                  <select id="myNotifHighBlock" class="p-input">
+                    <option value="instant">Instant Alert</option>
+                    <option value="digest">Inbox Only</option>
+                    <option value="off">Off</option>
+                  </select>
+                </label>
+                <label class="p-label">My Standard Blocks
+                  <select id="myNotifStdBlock" class="p-input">
+                    <option value="instant">Instant Alert</option>
+                    <option value="digest">Inbox Only</option>
+                    <option value="off">Off</option>
+                  </select>
+                </label>
+                <label class="p-label">My Questionable Content
+                  <select id="myNotifQuestionable" class="p-input">
+                    <option value="instant">Instant Alert</option>
+                    <option value="digest">Inbox Only</option>
+                    <option value="off">Off</option>
+                  </select>
+                </label>
+                <label class="p-label">My Daily Limit Warnings
+                  <select id="myNotifLimitWarn" class="p-input">
+                    <option value="instant">Instant Alert</option>
+                    <option value="off">Off</option>
+                  </select>
+                </label>
+              </div>
+              <label class="p-toggle">
+                <span>Send Push Alerts to My Devices</span>
+                <input type="checkbox" id="myNotifPushToggle" />
+              </label>
+              <label class="p-toggle">
+                <span id="myNotifEmailLabel">Send Email Alerts to My Email</span>
+                <input type="checkbox" id="myNotifEmailToggle" />
+              </label>
+            </div>
+            <div class="p-row-end">
+              <button type="button" class="p-btn p-btn-primary p-btn-sm" id="saveMyNotifBtn">Save My Preferences</button>
+            </div>
+          </div>
+
           <div class="p-card" id="notifChildCard">
             <div class="p-card-head">
-              <div class="p-card-title">Alert Rules for <span id="notifChildName">Child</span></div>
+              <div class="p-card-title">Shared Child Alert Rules: <span id="notifChildName">Child</span></div>
               <select id="notifChildSelect" class="p-input p-input-sm"></select>
             </div>
             <div class="p-grid-2">
@@ -453,15 +529,43 @@
 
         <!-- TAB 4: FAMILY ACCOUNT SETTINGS -->
         <section class="p-panel hidden" id="panelAccount">
+          <div class="p-card">
+            <div class="p-card-head">
+              <div>
+                <div class="p-card-title">Parents &amp; Co-Parents</div>
+                <div class="p-hint">Invite a spouse or co-parent with their own email, password, and alert settings.</div>
+              </div>
+              <button type="button" class="p-btn p-btn-primary p-btn-sm" id="inviteCoParentBtn">+ Invite Co-Parent</button>
+            </div>
+
+            <div class="pair-box hidden" id="inviteResultBox">
+              <div class="pair-code-row">
+                <span>Co-Parent Invite Code (valid 48h):</span>
+                <strong class="pair-code-val" id="inviteCodeVal">---- ----</strong>
+              </div>
+              <div class="p-hint">Send this code or tap Copy Link below — your co-parent creates their own private login and joins your family automatically:</div>
+              <div class="pair-links">
+                <button type="button" class="pair-link-btn" id="copyInviteLinkBtn">Copy Direct Invite Link</button>
+              </div>
+            </div>
+
+            <div class="device-list" id="familyMembersList"></div>
+          </div>
+
           <form id="familySettingsForm" class="p-card">
-            <div class="p-card-title">Family Account Settings</div>
-            <label class="p-label">Family Name
-              <input type="text" id="acctFamilyName" class="p-input" maxlength="60" required />
-            </label>
-            <label class="p-label">Alert Email Address
+            <div class="p-card-title">Profile &amp; Family Settings</div>
+            <div class="p-grid-2">
+              <label class="p-label">Your Display Name
+                <input type="text" id="acctDisplayName" class="p-input" maxlength="40" required />
+              </label>
+              <label class="p-label">Family Name
+                <input type="text" id="acctFamilyName" class="p-input" maxlength="60" required />
+              </label>
+            </div>
+            <label class="p-label">Your Alert Email Address
               <input type="email" id="acctAlertEmail" class="p-input" maxlength="120" />
             </label>
-            <label class="p-label">Change Device Lock PIN (leave blank to keep current PIN)
+            <label class="p-label">Change Shared Device Lock PIN (leave blank to keep current PIN)
               <input type="password" id="acctNewPin" class="p-input" inputmode="numeric" maxlength="12" placeholder="4–12 digits" />
             </label>
             <div class="p-row-between">

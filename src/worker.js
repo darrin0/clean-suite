@@ -4,6 +4,7 @@
 
 import {
   defaultChildPolicy,
+  defaultMemberNotificationPrefs,
   defaultNotificationPrefs,
   getOrCreateVapidKeys,
   hashSecret,
@@ -96,6 +97,68 @@ function makeSessionCookie(token, maxAgeSec) {
   return `${SESSION_COOKIE}=${encodeURIComponent(token)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAgeSec}`;
 }
 
+function formatMemberRow(row) {
+  let notifications;
+  try {
+    notifications = sanitizeNotificationPrefs(JSON.parse(row.notifications_json), true);
+  } catch {
+    notifications = defaultMemberNotificationPrefs();
+  }
+  return {
+    id: row.id,
+    familyId: row.family_id,
+    email: row.email,
+    displayName: row.display_name || "Parent",
+    role: row.role === "owner" ? "owner" : "co_parent",
+    alertEmail: row.alert_email || row.email,
+    notifications,
+    createdAt: row.created_at,
+  };
+}
+
+function generateInviteCode() {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // avoids 0/O/1/I confusion
+  const bytes = crypto.getRandomValues(new Uint8Array(8));
+  let code = "";
+  for (let i = 0; i < 8; i++) {
+    code += alphabet[bytes[i] % alphabet.length];
+  }
+  return code;
+}
+
+async function ensureOwnerMemberExists(db, famRow) {
+  const existing = await db
+    .prepare("SELECT * FROM family_members WHERE family_id = ? AND email = ?")
+    .bind(famRow.id, famRow.email)
+    .first();
+  if (existing) return existing;
+
+  const memberId = crypto.randomUUID();
+  const nowIso = new Date().toISOString();
+  const displayName = (famRow.email || "Parent").split("@")[0].slice(0, 30) || "Parent";
+  await db
+    .prepare(
+      `INSERT OR IGNORE INTO family_members
+       (id, family_id, email, display_name, password_hash, role, alert_email, notifications_json, created_at)
+       VALUES (?, ?, ?, ?, ?, 'owner', ?, ?, ?)`
+    )
+    .bind(
+      memberId,
+      famRow.id,
+      famRow.email,
+      displayName,
+      famRow.password_hash || "",
+      famRow.alert_email || famRow.email,
+      JSON.stringify(defaultMemberNotificationPrefs()),
+      famRow.created_at || nowIso
+    )
+    .run();
+  return await db
+    .prepare("SELECT * FROM family_members WHERE family_id = ? AND email = ?")
+    .bind(famRow.id, famRow.email)
+    .first();
+}
+
 async function requireParentSession(request, env) {
   const auth = request.headers.get("Authorization") || "";
   let token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
@@ -108,14 +171,28 @@ async function requireParentSession(request, env) {
     return { ok: false, response: jsonResponse({ error: "Session expired. Please sign in again." }, 401) };
   }
   const fam = await env.STUDIO_DB.prepare(
-    "SELECT id, family_name, email, alert_email, created_at FROM families WHERE id = ?"
+    "SELECT id, family_name, email, password_hash, alert_email, created_at FROM families WHERE id = ?"
   )
     .bind(session.familyId)
     .first();
   if (!fam) {
     return { ok: false, response: jsonResponse({ error: "Family account not found." }, 401) };
   }
-  return { ok: true, family: fam };
+
+  let member = null;
+  if (session.memberId) {
+    member = await env.STUDIO_DB.prepare(
+      "SELECT * FROM family_members WHERE id = ? AND family_id = ?"
+    )
+      .bind(session.memberId, fam.id)
+      .first();
+    if (!member) {
+      return { ok: false, response: jsonResponse({ error: "Your parent access was removed. Please sign in again." }, 401) };
+    }
+  } else {
+    member = await ensureOwnerMemberExists(env.STUDIO_DB, fam);
+  }
+  return { ok: true, family: fam, member };
 }
 
 function formatChildRow(row) {
@@ -156,6 +233,7 @@ function generateSixDigitCode() {
 async function handleRegister(request, env) {
   const body = await readJson(request);
   const familyName = String(body.familyName || "").trim().slice(0, 60);
+  const displayName = String(body.displayName || "").trim().slice(0, 40) || "Parent";
   const email = String(body.email || "").trim().toLowerCase().slice(0, 120);
   const password = String(body.password || "");
   const pin = String(body.pin || "").trim();
@@ -175,14 +253,16 @@ async function handleRegister(request, env) {
     return jsonResponse({ error: "Parent PIN must be 4 to 12 digits (used to lock child devices)." }, 400);
   }
 
-  const existing = await env.STUDIO_DB.prepare("SELECT id FROM families WHERE email = ?")
-    .bind(email)
-    .first();
-  if (existing) {
+  const [existingFam, existingMember] = await Promise.all([
+    env.STUDIO_DB.prepare("SELECT id FROM families WHERE email = ?").bind(email).first(),
+    env.STUDIO_DB.prepare("SELECT id FROM family_members WHERE email = ?").bind(email).first(),
+  ]);
+  if (existingFam || existingMember) {
     return jsonResponse({ error: "An account with that email already exists. Please sign in instead." }, 409);
   }
 
   const familyId = crypto.randomUUID();
+  const memberId = crypto.randomUUID();
   const nowIso = new Date().toISOString();
   const [passwordHash, pinHash] = await Promise.all([hashSecret(password), hashSecret(pin)]);
 
@@ -191,6 +271,19 @@ async function handleRegister(request, env) {
       `INSERT INTO families (id, family_name, email, password_hash, pin_hash, alert_email, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
     ).bind(familyId, familyName, email, passwordHash, pinHash, email, nowIso, nowIso),
+    env.STUDIO_DB.prepare(
+      `INSERT INTO family_members (id, family_id, email, display_name, password_hash, role, alert_email, notifications_json, created_at)
+       VALUES (?, ?, ?, ?, ?, 'owner', ?, ?, ?)`
+    ).bind(
+      memberId,
+      familyId,
+      email,
+      displayName,
+      passwordHash,
+      email,
+      JSON.stringify(defaultMemberNotificationPrefs()),
+      nowIso
+    ),
   ];
 
   if (firstChildName) {
@@ -217,6 +310,8 @@ async function handleRegister(request, env) {
   const token = await signStudioToken(env, {
     role: "parent",
     familyId,
+    memberId,
+    memberRole: "owner",
     jti: crypto.randomUUID(),
     exp: Date.now() + SESSION_TTL_MS,
   });
@@ -226,6 +321,7 @@ async function handleRegister(request, env) {
       ok: true,
       token,
       family: { id: familyId, familyName, email, alertEmail: email },
+      member: { id: memberId, displayName, email, role: "owner", alertEmail: email },
     },
     201,
     { "Set-Cookie": makeSessionCookie(token, Math.floor(SESSION_TTL_MS / 1000)) }
@@ -240,19 +336,41 @@ async function handleLogin(request, env) {
     return jsonResponse({ error: "Please enter your email and password." }, 400);
   }
 
-  const fam = await env.STUDIO_DB.prepare(
-    "SELECT id, family_name, email, password_hash, alert_email FROM families WHERE email = ?"
-  )
+  let member = await env.STUDIO_DB.prepare("SELECT * FROM family_members WHERE email = ?")
     .bind(email)
     .first();
+  let fam = null;
 
-  if (!fam || !(await verifyHashedSecret(password, fam.password_hash))) {
-    return jsonResponse({ error: "Incorrect email or password." }, 401);
+  if (member) {
+    if (!(await verifyHashedSecret(password, member.password_hash))) {
+      return jsonResponse({ error: "Incorrect email or password." }, 401);
+    }
+    fam = await env.STUDIO_DB.prepare(
+      "SELECT id, family_name, email, alert_email FROM families WHERE id = ?"
+    )
+      .bind(member.family_id)
+      .first();
+    if (!fam) {
+      return jsonResponse({ error: "Family account not found." }, 404);
+    }
+  } else {
+    // Legacy family login fallback — auto-creates primary owner row in family_members
+    fam = await env.STUDIO_DB.prepare(
+      "SELECT id, family_name, email, password_hash, alert_email, created_at FROM families WHERE email = ?"
+    )
+      .bind(email)
+      .first();
+    if (!fam || !(await verifyHashedSecret(password, fam.password_hash))) {
+      return jsonResponse({ error: "Incorrect email or password." }, 401);
+    }
+    member = await ensureOwnerMemberExists(env.STUDIO_DB, fam);
   }
 
   const token = await signStudioToken(env, {
     role: "parent",
     familyId: fam.id,
+    memberId: member.id,
+    memberRole: member.role === "owner" ? "owner" : "co_parent",
     jti: crypto.randomUUID(),
     exp: Date.now() + SESSION_TTL_MS,
   });
@@ -267,10 +385,205 @@ async function handleLogin(request, env) {
         email: fam.email,
         alertEmail: fam.alert_email || fam.email,
       },
+      member: formatMemberRow(member),
     },
     200,
     { "Set-Cookie": makeSessionCookie(token, Math.floor(SESSION_TTL_MS / 1000)) }
   );
+}
+
+async function handleCreateCoParentInvite(request, env) {
+  const auth = await requireParentSession(request, env);
+  if (!auth.ok) return auth.response;
+
+  const memberCountRow = await env.STUDIO_DB.prepare(
+    "SELECT COUNT(*) AS cnt FROM family_members WHERE family_id = ?"
+  )
+    .bind(auth.family.id)
+    .first();
+  if (Number(memberCountRow?.cnt || 0) >= 6) {
+    return jsonResponse({ error: "Maximum of 6 parents/guardians per family." }, 400);
+  }
+
+  const now = Date.now();
+  const expiresAt = now + 48 * 60 * 60 * 1000; // 48 hours
+  const code = generateInviteCode();
+
+  await env.STUDIO_DB.batch([
+    env.STUDIO_DB.prepare("DELETE FROM family_invites WHERE expires_at < ?").bind(now),
+    env.STUDIO_DB.prepare(
+      `INSERT INTO family_invites (code, family_id, created_by_member_id, expires_at, used, created_at)
+       VALUES (?, ?, ?, ?, 0, ?)`
+    ).bind(code, auth.family.id, auth.member.id, expiresAt, new Date(now).toISOString()),
+  ]);
+
+  const formattedCode = `${code.slice(0, 4)}-${code.slice(4)}`;
+  return jsonResponse({
+    ok: true,
+    code,
+    formattedCode,
+    expiresAt,
+    inviteLink: `https://clean-suite.tvstandselect.workers.dev/?invite=${code}`,
+  });
+}
+
+async function handleJoinWithInvite(request, env) {
+  const body = await readJson(request);
+  const rawCode = String(body.inviteCode || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const displayName = String(body.displayName || "").trim().slice(0, 40);
+  const email = String(body.email || "").trim().toLowerCase().slice(0, 120);
+  const password = String(body.password || "");
+
+  if (rawCode.length !== 8) {
+    return jsonResponse({ error: "Please enter the 8-character Co-Parent Invite Code." }, 400);
+  }
+  if (!displayName || displayName.length < 2) {
+    return jsonResponse({ error: "Please enter your name (e.g., Dad, Mom, Sarah)." }, 400);
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return jsonResponse({ error: "Please enter a valid email address." }, 400);
+  }
+  if (password.length < 8) {
+    return jsonResponse({ error: "Password must be at least 8 characters." }, 400);
+  }
+
+  const invite = await env.STUDIO_DB.prepare(
+    `SELECT i.code, i.family_id, i.expires_at, i.used, f.family_name, f.email AS owner_email
+     FROM family_invites i
+     JOIN families f ON f.id = i.family_id
+     WHERE i.code = ?`
+  )
+    .bind(rawCode)
+    .first();
+
+  if (!invite) {
+    return jsonResponse({ error: "Invite code not found. Ask the other parent for a fresh invite." }, 404);
+  }
+  if (invite.used) {
+    return jsonResponse({ error: "That invite code was already used. Ask for a new invite code." }, 410);
+  }
+  if (Date.now() > Number(invite.expires_at)) {
+    return jsonResponse({ error: "That invite code has expired. Ask for a new invite code." }, 410);
+  }
+
+  const [existingFam, existingMember] = await Promise.all([
+    env.STUDIO_DB.prepare("SELECT id FROM families WHERE email = ?").bind(email).first(),
+    env.STUDIO_DB.prepare("SELECT id FROM family_members WHERE email = ?").bind(email).first(),
+  ]);
+  if (existingFam || existingMember) {
+    return jsonResponse({ error: "An account with that email already exists. Use a different email or sign in." }, 409);
+  }
+
+  const memberId = crypto.randomUUID();
+  const nowIso = new Date().toISOString();
+  const passwordHash = await hashSecret(password);
+  const prefs = defaultMemberNotificationPrefs();
+
+  await env.STUDIO_DB.batch([
+    env.STUDIO_DB.prepare("UPDATE family_invites SET used = 1 WHERE code = ?").bind(rawCode),
+    env.STUDIO_DB.prepare(
+      `INSERT INTO family_members (id, family_id, email, display_name, password_hash, role, alert_email, notifications_json, created_at)
+       VALUES (?, ?, ?, ?, ?, 'co_parent', ?, ?, ?)`
+    ).bind(memberId, invite.family_id, email, displayName, passwordHash, email, JSON.stringify(prefs), nowIso),
+  ]);
+
+  const token = await signStudioToken(env, {
+    role: "parent",
+    familyId: invite.family_id,
+    memberId,
+    memberRole: "co_parent",
+    jti: crypto.randomUUID(),
+    exp: Date.now() + SESSION_TTL_MS,
+  });
+
+  return jsonResponse(
+    {
+      ok: true,
+      token,
+      family: { id: invite.family_id, familyName: invite.family_name },
+      member: { id: memberId, displayName, email, role: "co_parent", alertEmail: email, notifications: prefs },
+    },
+    201,
+    { "Set-Cookie": makeSessionCookie(token, Math.floor(SESSION_TTL_MS / 1000)) }
+  );
+}
+
+async function handleRemoveCoParent(request, env, targetMemberId) {
+  const auth = await requireParentSession(request, env);
+  if (!auth.ok) return auth.response;
+
+  const target = await env.STUDIO_DB.prepare(
+    "SELECT id, role FROM family_members WHERE id = ? AND family_id = ?"
+  )
+    .bind(targetMemberId, auth.family.id)
+    .first();
+  if (!target) {
+    return jsonResponse({ error: "Parent member not found." }, 404);
+  }
+  if (target.role === "owner") {
+    return jsonResponse({ error: "The primary family owner cannot be removed here. Use Delete Family Account instead." }, 400);
+  }
+  const isSelf = target.id === auth.member.id;
+  if (!isSelf && auth.member.role !== "owner") {
+    return jsonResponse({ error: "Only the family owner can remove another co-parent." }, 403);
+  }
+
+  await env.STUDIO_DB.batch([
+    env.STUDIO_DB.prepare("DELETE FROM push_subscriptions WHERE family_id = ? AND member_id = ?").bind(
+      auth.family.id,
+      target.id
+    ),
+    env.STUDIO_DB.prepare("DELETE FROM family_members WHERE id = ? AND family_id = ?").bind(
+      target.id,
+      auth.family.id
+    ),
+  ]);
+
+  const extraHeaders = isSelf ? { "Set-Cookie": makeSessionCookie("", 0) } : {};
+  return jsonResponse({ ok: true, removed: true, leftFamily: isSelf }, 200, extraHeaders);
+}
+
+async function handleUpdateMemberPreferences(request, env) {
+  const auth = await requireParentSession(request, env);
+  if (!auth.ok) return auth.response;
+  const body = await readJson(request);
+
+  const displayName = String(body.displayName || auth.member.display_name || "Parent").trim().slice(0, 40) || "Parent";
+  const alertEmail = String(body.alertEmail ?? auth.member.alert_email ?? auth.member.email ?? "")
+    .trim()
+    .toLowerCase()
+    .slice(0, 120);
+  if (alertEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(alertEmail)) {
+    return jsonResponse({ error: "Please enter a valid alert email address." }, 400);
+  }
+
+  let currentPrefs;
+  try {
+    currentPrefs = sanitizeNotificationPrefs(JSON.parse(auth.member.notifications_json), true);
+  } catch {
+    currentPrefs = defaultMemberNotificationPrefs();
+  }
+  const nextPrefs = body.notifications
+    ? sanitizeNotificationPrefs(body.notifications, true)
+    : currentPrefs;
+
+  await env.STUDIO_DB.prepare(
+    `UPDATE family_members SET display_name = ?, alert_email = ?, notifications_json = ? WHERE id = ? AND family_id = ?`
+  )
+    .bind(displayName, alertEmail, JSON.stringify(nextPrefs), auth.member.id, auth.family.id)
+    .run();
+
+  return jsonResponse({
+    ok: true,
+    member: {
+      id: auth.member.id,
+      displayName,
+      email: auth.member.email,
+      role: auth.member.role,
+      alertEmail: alertEmail || auth.member.email,
+      notifications: nextPrefs,
+    },
+  });
 }
 
 async function handleLogout() {
@@ -285,8 +598,9 @@ async function handleGetMe(request, env) {
   const auth = await requireParentSession(request, env);
   if (!auth.ok) return auth.response;
   const fam = auth.family;
+  const currentMember = formatMemberRow(auth.member);
 
-  const [childrenRes, devicesRes, unreadRow, pushCountRow, vapid] = await Promise.all([
+  const [childrenRes, devicesRes, membersRes, pushSubsRes, unreadRow, vapid] = await Promise.all([
     env.STUDIO_DB.prepare("SELECT * FROM children WHERE family_id = ? ORDER BY created_at ASC")
       .bind(fam.id)
       .all(),
@@ -297,22 +611,37 @@ async function handleGetMe(request, env) {
       .bind(fam.id)
       .all(),
     env.STUDIO_DB.prepare(
+      "SELECT id, family_id, email, display_name, role, alert_email, notifications_json, created_at FROM family_members WHERE family_id = ? ORDER BY created_at ASC"
+    )
+      .bind(fam.id)
+      .all(),
+    env.STUDIO_DB.prepare("SELECT id, member_id FROM push_subscriptions WHERE family_id = ?")
+      .bind(fam.id)
+      .all(),
+    env.STUDIO_DB.prepare(
       `SELECT COUNT(*) AS cnt FROM activity_events
        WHERE family_id = ? AND reviewed = 0 AND severity IN ('block_high', 'block', 'questionable', 'limit_warning')`
     )
-      .bind(fam.id)
-      .first(),
-    env.STUDIO_DB.prepare("SELECT COUNT(*) AS cnt FROM push_subscriptions WHERE family_id = ?")
       .bind(fam.id)
       .first(),
     getOrCreateVapidKeys(env.STUDIO_DB),
   ]);
 
   const devices = Array.isArray(devicesRes?.results) ? devicesRes.results : [];
+  const pushSubs = Array.isArray(pushSubsRes?.results) ? pushSubsRes.results : [];
   const children = (Array.isArray(childrenRes?.results) ? childrenRes.results : []).map((row) => ({
     ...formatChildRow(row),
     deviceCount: devices.filter((d) => d.child_id === row.id).length,
   }));
+  const members = (Array.isArray(membersRes?.results) ? membersRes.results : []).map((m) => ({
+    id: m.id,
+    displayName: m.display_name || "Parent",
+    email: m.email,
+    role: m.role === "owner" ? "owner" : "co_parent",
+    pushCount: pushSubs.filter((s) => s.member_id === m.id).length,
+    createdAt: m.created_at,
+  }));
+  const myPushSubscriptionCount = pushSubs.filter((s) => s.member_id === currentMember.id).length;
 
   return jsonResponse({
     family: {
@@ -322,10 +651,13 @@ async function handleGetMe(request, env) {
       alertEmail: fam.alert_email || fam.email,
       createdAt: fam.created_at,
     },
+    member: currentMember,
+    members,
     children,
     devices,
     unreadAlertCount: Number(unreadRow?.cnt || 0),
-    pushSubscriptionCount: Number(pushCountRow?.cnt || 0),
+    pushSubscriptionCount: pushSubs.length,
+    myPushSubscriptionCount,
     emailConfigured: Boolean(env.RESEND_API_KEY),
     vapidPublicKey: vapid.publicKey,
   });
@@ -337,7 +669,8 @@ async function handleUpdateFamilySettings(request, env) {
   const body = await readJson(request);
 
   const familyName = String(body.familyName || auth.family.family_name).trim().slice(0, 60);
-  const alertEmail = String(body.alertEmail ?? auth.family.alert_email ?? "").trim().toLowerCase().slice(0, 120);
+  const displayName = String(body.displayName || auth.member.display_name || "Parent").trim().slice(0, 40) || "Parent";
+  const alertEmail = String(body.alertEmail ?? auth.member.alert_email ?? auth.member.email ?? "").trim().toLowerCase().slice(0, 120);
   const newPin = String(body.newPin || "").trim();
   const nowIso = new Date().toISOString();
 
@@ -348,34 +681,42 @@ async function handleUpdateFamilySettings(request, env) {
     return jsonResponse({ error: "Parent PIN must be 4 to 12 digits." }, 400);
   }
 
+  const stmts = [
+    env.STUDIO_DB.prepare(
+      "UPDATE family_members SET display_name = ?, alert_email = ? WHERE id = ? AND family_id = ?"
+    ).bind(displayName, alertEmail, auth.member.id, auth.family.id),
+  ];
+
   if (newPin) {
     const pinHash = await hashSecret(newPin);
-    await env.STUDIO_DB.prepare(
-      "UPDATE families SET family_name = ?, alert_email = ?, pin_hash = ?, updated_at = ? WHERE id = ?"
-    )
-      .bind(familyName, alertEmail, pinHash, nowIso, auth.family.id)
-      .run();
+    stmts.push(
+      env.STUDIO_DB.prepare(
+        "UPDATE families SET family_name = ?, alert_email = ?, pin_hash = ?, updated_at = ? WHERE id = ?"
+      ).bind(familyName, auth.member.role === "owner" ? alertEmail : auth.family.alert_email, pinHash, nowIso, auth.family.id)
+    );
   } else {
-    await env.STUDIO_DB.prepare(
-      "UPDATE families SET family_name = ?, alert_email = ?, updated_at = ? WHERE id = ?"
-    )
-      .bind(familyName, alertEmail, nowIso, auth.family.id)
-      .run();
+    stmts.push(
+      env.STUDIO_DB.prepare(
+        "UPDATE families SET family_name = ?, alert_email = ?, updated_at = ? WHERE id = ?"
+      ).bind(familyName, auth.member.role === "owner" ? alertEmail : auth.family.alert_email, nowIso, auth.family.id)
+    );
   }
 
-  return jsonResponse({ ok: true, familyName, alertEmail, pinUpdated: Boolean(newPin) });
+  await env.STUDIO_DB.batch(stmts);
+
+  return jsonResponse({ ok: true, familyName, displayName, alertEmail, pinUpdated: Boolean(newPin) });
 }
 
 async function handleDeleteFamilyAccount(request, env) {
   const auth = await requireParentSession(request, env);
   if (!auth.ok) return auth.response;
+  if (auth.member.role !== "owner") {
+    return jsonResponse({ error: "Only the primary family owner can permanently delete the entire family account." }, 403);
+  }
   const body = await readJson(request);
   const password = String(body.password || "");
 
-  const fam = await env.STUDIO_DB.prepare("SELECT password_hash FROM families WHERE id = ?")
-    .bind(auth.family.id)
-    .first();
-  if (!fam || !(await verifyHashedSecret(password, fam.password_hash))) {
+  if (!(await verifyHashedSecret(password, auth.member.password_hash))) {
     return jsonResponse({ error: "Please confirm your current password to delete the family account." }, 401);
   }
 
@@ -385,6 +726,8 @@ async function handleDeleteFamilyAccount(request, env) {
     env.STUDIO_DB.prepare("DELETE FROM device_links WHERE family_id = ?").bind(auth.family.id),
     env.STUDIO_DB.prepare("DELETE FROM pairing_codes WHERE family_id = ?").bind(auth.family.id),
     env.STUDIO_DB.prepare("DELETE FROM children WHERE family_id = ?").bind(auth.family.id),
+    env.STUDIO_DB.prepare("DELETE FROM family_invites WHERE family_id = ?").bind(auth.family.id),
+    env.STUDIO_DB.prepare("DELETE FROM family_members WHERE family_id = ?").bind(auth.family.id),
     env.STUDIO_DB.prepare("DELETE FROM families WHERE id = ?").bind(auth.family.id),
   ]);
 
@@ -712,11 +1055,11 @@ async function handlePushSubscribe(request, env) {
   }
 
   await env.STUDIO_DB.prepare(
-    `INSERT INTO push_subscriptions (id, family_id, endpoint, p256dh, auth, device_label, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?)
-     ON CONFLICT(endpoint) DO UPDATE SET family_id = excluded.family_id, p256dh = excluded.p256dh, auth = excluded.auth, device_label = excluded.device_label`
+    `INSERT INTO push_subscriptions (id, family_id, member_id, endpoint, p256dh, auth, device_label, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(endpoint) DO UPDATE SET family_id = excluded.family_id, member_id = excluded.member_id, p256dh = excluded.p256dh, auth = excluded.auth, device_label = excluded.device_label`
   )
-    .bind(crypto.randomUUID(), auth.family.id, endpoint, p256dh, authKey, deviceLabel, new Date().toISOString())
+    .bind(crypto.randomUUID(), auth.family.id, auth.member.id, endpoint, p256dh, authKey, deviceLabel, new Date().toISOString())
     .run();
 
   return jsonResponse({ ok: true, subscribed: true });
@@ -741,20 +1084,26 @@ async function handlePushTest(request, env) {
   const auth = await requireParentSession(request, env);
   if (!auth.ok) return auth.response;
 
-  const pushRes = await sendWebPushToFamily(env.STUDIO_DB, auth.family.id, {
-    title: "Clean Studio Test Alert",
-    body: "Push notifications are active! You'll be notified here when a child hits a block or questionable content.",
-    tag: "clean-studio-test",
-    url: "/?portal=alerts",
-  });
+  const pushRes = await sendWebPushToFamily(
+    env.STUDIO_DB,
+    auth.family.id,
+    {
+      title: `Clean Studio Test Alert (${auth.member.display_name || "Parent"})`,
+      body: "Push notifications are active for your parent account! You'll be notified based on your alert settings.",
+      tag: "clean-studio-test",
+      url: "/?portal=alerts",
+    },
+    auth.member.id
+  );
 
   let emailSent = false;
-  if (env.RESEND_API_KEY && (auth.family.alert_email || auth.family.email)) {
+  const targetEmail = auth.member.alert_email || auth.member.email;
+  if (env.RESEND_API_KEY && targetEmail) {
     emailSent = await sendOptionalAlertEmail(
       env,
-      auth.family.alert_email || auth.family.email,
+      targetEmail,
       "Clean Studio Test Alert",
-      "Email alerts are working for your Clean Studio family account!"
+      `Hi ${auth.member.display_name || "Parent"},\n\nEmail alerts are working for your Clean Studio parent account!`
     );
   }
 
@@ -787,6 +1136,9 @@ export default {
         if (pathname === "/api/family/login" && request.method === "POST") {
           return await handleLogin(request, env);
         }
+        if (pathname === "/api/family/join" && request.method === "POST") {
+          return await handleJoinWithInvite(request, env);
+        }
         if (pathname === "/api/family/logout" && request.method === "POST") {
           return await handleLogout();
         }
@@ -795,6 +1147,16 @@ export default {
         }
         if (pathname === "/api/family/settings" && request.method === "PUT") {
           return await handleUpdateFamilySettings(request, env);
+        }
+        if (pathname === "/api/family/member/preferences" && request.method === "PUT") {
+          return await handleUpdateMemberPreferences(request, env);
+        }
+        if (pathname === "/api/family/invites" && request.method === "POST") {
+          return await handleCreateCoParentInvite(request, env);
+        }
+        const memberMatch = pathname.match(/^\/api\/family\/members\/([^/]+)$/);
+        if (memberMatch && request.method === "DELETE") {
+          return await handleRemoveCoParent(request, env, memberMatch[1]);
         }
         if (pathname === "/api/family/account" && request.method === "DELETE") {
           return await handleDeleteFamilyAccount(request, env);
