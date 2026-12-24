@@ -94,22 +94,13 @@ if (installBtn) {
   });
 }
 
-// Keep all individual app Install buttons as standard HTTPS links opening in a new window.
-// (Android Chrome blocks self-targeting intent:// links with package=com.android.chrome from WebAPKs.)
+// Keep all individual app Install buttons pointing cleanly to each app's dedicated /install.html page
 function wireAppInstallLinks() {
-  const isAndroid = /Android/i.test(navigator.userAgent || "");
   document.querySelectorAll(".card-btn-install").forEach((link) => {
     const rawHref = link.getAttribute("href") || "";
     if (!rawHref.startsWith("https://")) return;
     link.setAttribute("target", "_blank");
     link.setAttribute("rel", "noopener");
-    if (isStandalone && isAndroid) {
-      link.addEventListener("click", () => {
-        showInstallGuide(
-          'Android opens links from the installed Clean Studio app in a preview tab. When the app opens, tap ⋮ (top-right) → "Open in Chrome", then tap "Install Now" (or ⋮ → "Install app").'
-        );
-      });
-    }
   });
 }
 
