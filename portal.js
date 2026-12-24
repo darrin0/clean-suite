@@ -58,6 +58,7 @@ const pEls = {
   pairCodeVal: document.getElementById("pairCodeVal"),
   pairLinksRow: document.getElementById("pairLinksRow"),
   childDeviceList: document.getElementById("childDeviceList"),
+  childRulesSaveNote: document.getElementById("childRulesSaveNote"),
   saveChildRulesBtn: document.getElementById("saveChildRulesBtn"),
   deleteChildBtn: document.getElementById("deleteChildBtn"),
   evtFilterChild: document.getElementById("evtFilterChild"),
@@ -99,6 +100,49 @@ function showPortalToast(msg, isError = false) {
   pEls.toast.classList.remove("hidden");
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => pEls.toast.classList.add("hidden"), 4500);
+}
+
+async function runWithSaveFeedback(btn, noteEl, actionFn, toastSuccessMsg) {
+  if (!btn) return actionFn();
+  const originalText = btn.dataset.origText || btn.textContent;
+  btn.dataset.origText = originalText;
+  btn.disabled = true;
+  btn.classList.remove("p-btn-saved");
+  btn.textContent = "Saving...";
+  if (noteEl) {
+    noteEl.textContent = "Saving...";
+    noteEl.classList.remove("hidden", "is-error");
+  }
+  try {
+    const result = await actionFn();
+    btn.classList.add("p-btn-saved");
+    btn.textContent = "✓ Saved!";
+    const stamp = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    if (noteEl) {
+      noteEl.textContent = `Saved at ${stamp}`;
+      noteEl.classList.remove("hidden", "is-error");
+    }
+    if (toastSuccessMsg) {
+      showPortalToast(typeof toastSuccessMsg === "function" ? toastSuccessMsg(result) : toastSuccessMsg);
+    }
+    clearTimeout(btn._savedTimer);
+    btn._savedTimer = setTimeout(() => {
+      btn.classList.remove("p-btn-saved");
+      btn.textContent = originalText;
+    }, 2500);
+  } catch (err) {
+    btn.classList.remove("p-btn-saved");
+    btn.textContent = originalText;
+    const msg = err?.message || "Could not save changes.";
+    if (noteEl) {
+      noteEl.textContent = msg;
+      noteEl.classList.remove("hidden");
+      noteEl.classList.add("is-error");
+    }
+    showPortalToast(msg, true);
+  } finally {
+    btn.disabled = false;
+  }
 }
 
 function showAuthError(msg) {
@@ -1068,16 +1112,18 @@ export function initParentPortal() {
         flagMuteThreshold: Number(document.getElementById("ruleMusicFlagThreshold").value || 5),
       },
     };
-    try {
-      await api(`/api/family/children/${encodeURIComponent(child.id)}`, {
-        method: "PUT",
-        body: { policy },
-      });
-      await refreshPortalData();
-      showPortalToast(`Saved cross-app rules for ${child.name}.`);
-    } catch (err) {
-      showPortalToast(err.message, true);
-    }
+    await runWithSaveFeedback(
+      pEls.saveChildRulesBtn,
+      pEls.childRulesSaveNote,
+      async () => {
+        await api(`/api/family/children/${encodeURIComponent(child.id)}`, {
+          method: "PUT",
+          body: { policy },
+        });
+        await refreshPortalData();
+      },
+      `Saved cross-app rules for ${child.name}.`
+    );
   });
 
   // Delete Child
@@ -1129,20 +1175,20 @@ export function initParentPortal() {
         pushEnabled: document.getElementById("myNotifPushToggle").checked,
         emailEnabled: document.getElementById("myNotifEmailToggle").checked,
       };
-      try {
-        await api("/api/family/member/preferences", {
-          method: "PUT",
-          body: { notifications },
-        });
-        await refreshPortalData();
-        showPortalToast(
-          useChildRules
-            ? "Updated: you'll follow the shared child notification rules."
-            : "Saved your personal notification preferences!"
-        );
-      } catch (err) {
-        showPortalToast(err.message, true);
-      }
+      await runWithSaveFeedback(
+        pEls.saveMyNotifBtn,
+        null,
+        async () => {
+          await api("/api/family/member/preferences", {
+            method: "PUT",
+            body: { notifications },
+          });
+          await refreshPortalData();
+        },
+        useChildRules
+          ? "Updated: you'll follow the shared child notification rules."
+          : "Saved your personal notification preferences!"
+      );
     });
   }
 
@@ -1169,16 +1215,18 @@ export function initParentPortal() {
       pushEnabled: document.getElementById("notifPushToggle").checked,
       emailEnabled: document.getElementById("notifEmailToggle").checked,
     };
-    try {
-      await api(`/api/family/children/${encodeURIComponent(childId)}`, {
-        method: "PUT",
-        body: { notifications },
-      });
-      await refreshPortalData();
-      showPortalToast("Saved notification preferences.");
-    } catch (err) {
-      showPortalToast(err.message, true);
-    }
+    await runWithSaveFeedback(
+      pEls.saveNotifBtn,
+      null,
+      async () => {
+        await api(`/api/family/children/${encodeURIComponent(childId)}`, {
+          method: "PUT",
+          body: { notifications },
+        });
+        await refreshPortalData();
+      },
+      "Saved notification preferences."
+    );
   });
 
   if (pEls.refreshBugsBtn) {
@@ -1215,21 +1263,24 @@ export function initParentPortal() {
   // Family Account Settings
   pEls.familySettingsForm.addEventListener("submit", async (e) => {
     e.preventDefault();
-    try {
-      await api("/api/family/settings", {
-        method: "PUT",
-        body: {
-          displayName: document.getElementById("acctDisplayName").value,
-          familyName: document.getElementById("acctFamilyName").value,
-          alertEmail: document.getElementById("acctAlertEmail").value,
-          newPin: document.getElementById("acctNewPin").value,
-        },
-      });
-      await refreshPortalData();
-      showPortalToast("Account settings updated.");
-    } catch (err) {
-      showPortalToast(err.message, true);
-    }
+    const submitBtn = pEls.familySettingsForm.querySelector('button[type="submit"]');
+    await runWithSaveFeedback(
+      submitBtn,
+      null,
+      async () => {
+        await api("/api/family/settings", {
+          method: "PUT",
+          body: {
+            displayName: document.getElementById("acctDisplayName").value,
+            familyName: document.getElementById("acctFamilyName").value,
+            alertEmail: document.getElementById("acctAlertEmail").value,
+            newPin: document.getElementById("acctNewPin").value,
+          },
+        });
+        await refreshPortalData();
+      },
+      "Account settings updated."
+    );
   });
 
   pEls.portalSignOutBtn.addEventListener("click", async () => {

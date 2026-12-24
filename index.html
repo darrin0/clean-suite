@@ -392,7 +392,10 @@
 
             <div class="p-save-bar">
               <button type="button" class="p-btn p-btn-danger p-btn-sm" id="deleteChildBtn">Delete Child</button>
-              <button type="button" class="p-btn p-btn-primary" id="saveChildRulesBtn">Save All Child Rules</button>
+              <div class="p-save-right">
+                <span class="p-save-note hidden" id="childRulesSaveNote" role="status" aria-live="polite"></span>
+                <button type="button" class="p-btn p-btn-primary" id="saveChildRulesBtn">Save All Child Rules</button>
+              </div>
             </div>
           </div>
         </section>
@@ -611,7 +614,7 @@
     </div>
   </div>
 
-  <script src="/bug-report.js" data-bug-app="studio" data-bug-version="clean-studio-v16"></script>
+  <script src="/bug-report.js" data-bug-app="studio" data-bug-version="clean-studio-v17"></script>
   <script type="module" src="/app.js"></script>
 </body>
 </html>

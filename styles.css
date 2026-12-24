@@ -694,6 +694,29 @@ body {
   flex-wrap: wrap;
 }
 
+.p-save-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.p-save-note {
+  font-size: 13px;
+  font-weight: 700;
+  color: #166534;
+}
+
+.p-save-note.is-error {
+  color: #991b1b;
+}
+
+.p-btn-saved {
+  background: #15803d !important;
+  border-color: #15803d !important;
+  color: #ffffff !important;
+}
+
 .portal-error {
   padding: 10px 12px;
   border-radius: 10px;
@@ -705,13 +728,17 @@ body {
 }
 
 .portal-toast {
-  padding: 9px 12px;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  padding: 10px 14px;
   border-radius: 10px;
   background: #dcfce7;
-  border: 1px solid #86efac;
+  border: 1.5px solid #86efac;
   color: #166534;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 700;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14);
 }
 
 .child-bar {
