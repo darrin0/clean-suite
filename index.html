@@ -148,7 +148,10 @@
           <button type="button" class="auth-tab active" id="authTabLogin">Sign In</button>
           <button type="button" class="auth-tab" id="authTabRegister">Create Family</button>
           <button type="button" class="auth-tab" id="authTabJoin">Join with Invite</button>
+          <button type="button" class="help-icon-btn" id="authHelpBtn" aria-label="Help for this screen" aria-expanded="false" aria-controls="authHelpBox" title="How this works">?</button>
         </div>
+
+        <div class="help-callout hidden" id="authHelpBox" role="note"></div>
 
         <div class="portal-error hidden" id="portalAuthError" role="alert"></div>
 
@@ -225,7 +228,10 @@
           </button>
           <button type="button" class="p-tab" data-ptab="notifications">Notifications</button>
           <button type="button" class="p-tab" data-ptab="account">Account</button>
+          <button type="button" class="help-icon-btn" id="dashHelpBtn" aria-label="Help for this tab" aria-expanded="false" aria-controls="dashHelpBox" title="How this tab works">?</button>
         </div>
+
+        <div class="help-callout hidden" id="dashHelpBox" role="note"></div>
 
         <div class="portal-toast hidden" id="portalToast" role="status" aria-live="polite"></div>
 
@@ -605,7 +611,7 @@
     </div>
   </div>
 
-  <script src="/bug-report.js" data-bug-app="studio" data-bug-version="clean-studio-v14"></script>
+  <script src="/bug-report.js" data-bug-app="studio" data-bug-version="clean-studio-v15"></script>
   <script type="module" src="/app.js"></script>
 </body>
 </html>

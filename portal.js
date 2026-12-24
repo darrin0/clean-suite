@@ -12,6 +12,7 @@ const portalState = {
   children: [],
   devices: [],
   selectedChildId: "",
+  activeAuthTab: "login",
   activeTab: "children",
   unreadAlertCount: 0,
   pushSubscriptionCount: 0,
@@ -33,6 +34,10 @@ const pEls = {
   authTabLogin: document.getElementById("authTabLogin"),
   authTabRegister: document.getElementById("authTabRegister"),
   authTabJoin: document.getElementById("authTabJoin"),
+  authHelpBtn: document.getElementById("authHelpBtn"),
+  authHelpBox: document.getElementById("authHelpBox"),
+  dashHelpBtn: document.getElementById("dashHelpBtn"),
+  dashHelpBox: document.getElementById("dashHelpBox"),
   authError: document.getElementById("portalAuthError"),
   loginForm: document.getElementById("portalLoginForm"),
   registerForm: document.getElementById("portalRegisterForm"),
@@ -636,6 +641,95 @@ async function loadBugReportsList() {
   }
 }
 
+const AUTH_HELP_CONTENT = {
+  login: {
+    title: "Signing In to an Existing Family Account",
+    bullets: [
+      "Use your parent email and password — works for both the primary parent and any invited co-parent.",
+      "First time setting up Clean Studio? Switch to Create Family (you don't need to sign in first).",
+      "Joining a spouse or co-parent's existing family? Switch to Join with Invite and enter their invite code.",
+    ],
+  },
+  register: {
+    title: "Creating Your Family Account (First-Time Setup)",
+    bullets: [
+      "You don't need to sign in first — submitting this form creates your family account and signs you straight into the Parent Portal.",
+      "If an account already exists with your email, nothing will be overwritten — it will ask you to sign in instead.",
+      "Device Lock PIN: a 4–12 digit PIN required on your kids' devices before anyone can unlink an app from your family.",
+      "Adding a second parent? Don't create a second family here. Once signed in, go to Account → + Invite Co-Parent so both parents manage the same kids.",
+    ],
+  },
+  join: {
+    title: "Joining an Existing Family as a Co-Parent",
+    bullets: [
+      "Have the first parent open Parent Portal → Account → + Invite Co-Parent to generate an 8-character invite code (or direct link).",
+      "You'll create your own private email and password — no need to share logins.",
+      "Both parents manage the exact same children, rules, and activity feed, and each parent can customize their own alert notifications.",
+    ],
+  },
+};
+
+const DASH_HELP_CONTENT = {
+  children: {
+    title: "Children & Cross-App Rules",
+    bullets: [
+      "Select a child at the top (or tap + Add Child) to edit rules that sync automatically across Clean AI, Clean Browser, and Clean Music.",
+      "Tap Pair Child Device to get a 6-digit code (or direct link) to connect each app on your child's phone, tablet, or computer.",
+      "Use Pause All Apps anytime for an instant timeout across all paired Clean Studio apps.",
+    ],
+  },
+  alerts: {
+    title: "Alerts & Cross-App Activity",
+    bullets: [
+      "Review blocked attempts, questionable (allowed but flagged) content, and daily limit warnings across all apps in one feed.",
+      "Tap + Block Word / Site on any item to immediately add that topic or domain to the child's filters.",
+    ],
+  },
+  notifications: {
+    title: "Customizing Parent Notifications",
+    bullets: [
+      "Tap Enable Push Alerts on each parent's phone/computer to receive free instant alerts (on iPhone, install Clean Studio to your Home Screen first).",
+      "Each parent can follow the shared child defaults or enable personal alert overrides so Mom and Dad can choose different thresholds.",
+    ],
+  },
+  account: {
+    title: "Account, Co-Parents & Bug Reports",
+    bullets: [
+      "Tap + Invite Co-Parent to add a spouse or guardian with their own email, password, and personal notification preferences.",
+      "Update your display name, alert email, or shared Device Lock PIN anytime. Only the primary family owner can permanently delete the entire family.",
+    ],
+  },
+};
+
+function renderHelpCallout(boxEl, content) {
+  if (!boxEl || !content) return;
+  boxEl.replaceChildren();
+  const title = document.createElement("div");
+  title.className = "help-callout-title";
+  title.textContent = content.title;
+  const ul = document.createElement("ul");
+  ul.className = "help-callout-list";
+  for (const item of content.bullets) {
+    const li = document.createElement("li");
+    li.textContent = item;
+    ul.appendChild(li);
+  }
+  boxEl.append(title, ul);
+}
+
+function toggleHelpBox(btnEl, boxEl, content) {
+  if (!btnEl || !boxEl) return;
+  const willOpen = boxEl.classList.contains("hidden");
+  if (willOpen) {
+    renderHelpCallout(boxEl, content);
+    boxEl.classList.remove("hidden");
+    btnEl.setAttribute("aria-expanded", "true");
+  } else {
+    boxEl.classList.add("hidden");
+    btnEl.setAttribute("aria-expanded", "false");
+  }
+}
+
 function switchPortalTab(tabName) {
   portalState.activeTab = tabName;
   document.querySelectorAll(".p-tab").forEach((btn) => {
@@ -645,6 +739,10 @@ function switchPortalTab(tabName) {
   document.getElementById("panelAlerts").classList.toggle("hidden", tabName !== "alerts");
   document.getElementById("panelNotifications").classList.toggle("hidden", tabName !== "notifications");
   document.getElementById("panelAccount").classList.toggle("hidden", tabName !== "account");
+
+  if (pEls.dashHelpBox && !pEls.dashHelpBox.classList.contains("hidden")) {
+    renderHelpCallout(pEls.dashHelpBox, DASH_HELP_CONTENT[tabName] || DASH_HELP_CONTENT.children);
+  }
 
   if (tabName === "alerts") loadEventsFeed();
   if (tabName === "notifications") renderNotificationForm();
@@ -758,18 +856,40 @@ export function initParentPortal() {
 
   // Auth switcher (Sign In / Create Family / Join with Invite)
   const setAuthTab = (mode) => {
+    portalState.activeAuthTab = mode;
     pEls.authTabLogin.classList.toggle("active", mode === "login");
     pEls.authTabRegister.classList.toggle("active", mode === "register");
     if (pEls.authTabJoin) pEls.authTabJoin.classList.toggle("active", mode === "join");
     pEls.loginForm.classList.toggle("hidden", mode !== "login");
     pEls.registerForm.classList.toggle("hidden", mode !== "register");
     if (pEls.joinForm) pEls.joinForm.classList.toggle("hidden", mode !== "join");
+    if (pEls.authHelpBox && !pEls.authHelpBox.classList.contains("hidden")) {
+      renderHelpCallout(pEls.authHelpBox, AUTH_HELP_CONTENT[mode] || AUTH_HELP_CONTENT.login);
+    }
     showAuthError("");
   };
 
   pEls.authTabLogin.addEventListener("click", () => setAuthTab("login"));
   pEls.authTabRegister.addEventListener("click", () => setAuthTab("register"));
   if (pEls.authTabJoin) pEls.authTabJoin.addEventListener("click", () => setAuthTab("join"));
+  if (pEls.authHelpBtn) {
+    pEls.authHelpBtn.addEventListener("click", () => {
+      toggleHelpBox(
+        pEls.authHelpBtn,
+        pEls.authHelpBox,
+        AUTH_HELP_CONTENT[portalState.activeAuthTab] || AUTH_HELP_CONTENT.login
+      );
+    });
+  }
+  if (pEls.dashHelpBtn) {
+    pEls.dashHelpBtn.addEventListener("click", () => {
+      toggleHelpBox(
+        pEls.dashHelpBtn,
+        pEls.dashHelpBox,
+        DASH_HELP_CONTENT[portalState.activeTab] || DASH_HELP_CONTENT.children
+      );
+    });
+  }
 
   pEls.loginForm.addEventListener("submit", async (e) => {
     e.preventDefault();
