@@ -426,13 +426,6 @@ function renderNotificationForm() {
     document.getElementById("myNotifQuestionable").value = mp.questionable || "instant";
     document.getElementById("myNotifLimitWarn").value = mp.dailyLimitWarning || "instant";
     document.getElementById("myNotifPushToggle").checked = mp.pushEnabled !== false;
-    document.getElementById("myNotifEmailToggle").checked = Boolean(mp.emailEnabled);
-    const myEmailLbl = document.getElementById("myNotifEmailLabel");
-    if (myEmailLbl) {
-      myEmailLbl.textContent = portalState.emailConfigured
-        ? `Send Email Alerts to ${portalState.member.alertEmail || portalState.member.email}`
-        : "Send Email Alerts to My Email (add RESEND_API_KEY secret in Cloudflare to enable)";
-    }
   }
 
   pEls.pushStatusText.textContent =
@@ -465,21 +458,12 @@ function renderNotificationForm() {
   document.getElementById("notifQuestionable").value = n.questionable || "instant";
   document.getElementById("notifLimitWarn").value = n.dailyLimitWarning || "instant";
   document.getElementById("notifPushToggle").checked = n.pushEnabled !== false;
-  document.getElementById("notifEmailToggle").checked = Boolean(n.emailEnabled);
-
-  const emailLabel = document.getElementById("notifEmailLabel");
-  if (emailLabel) {
-    emailLabel.textContent = portalState.emailConfigured
-      ? `Send Instant Email Alerts (to each parent's alert email)`
-      : "Send Instant Email Alerts (add RESEND_API_KEY secret in Cloudflare to enable email delivery)";
-  }
 }
 
 function renderAccountForm() {
   if (!portalState.family) return;
   document.getElementById("acctFamilyName").value = portalState.family.familyName || "";
   document.getElementById("acctDisplayName").value = portalState.member?.displayName || "Parent";
-  document.getElementById("acctAlertEmail").value = portalState.member?.alertEmail || portalState.family.alertEmail || "";
   document.getElementById("acctNewPin").value = "";
 
   // Only family owner sees permanent full-family delete form
@@ -1269,7 +1253,7 @@ export function initParentPortal() {
         questionable: document.getElementById("myNotifQuestionable").value,
         dailyLimitWarning: document.getElementById("myNotifLimitWarn").value,
         pushEnabled: document.getElementById("myNotifPushToggle").checked,
-        emailEnabled: document.getElementById("myNotifEmailToggle").checked,
+        emailEnabled: false,
       };
       await runWithSaveFeedback(
         pEls.saveMyNotifBtn,
@@ -1309,7 +1293,7 @@ export function initParentPortal() {
       questionable: document.getElementById("notifQuestionable").value,
       dailyLimitWarning: document.getElementById("notifLimitWarn").value,
       pushEnabled: document.getElementById("notifPushToggle").checked,
-      emailEnabled: document.getElementById("notifEmailToggle").checked,
+      emailEnabled: false,
     };
     const isAll = childId === "__all__";
     await runWithSaveFeedback(
@@ -1379,7 +1363,6 @@ export function initParentPortal() {
           body: {
             displayName: document.getElementById("acctDisplayName").value,
             familyName: document.getElementById("acctFamilyName").value,
-            alertEmail: document.getElementById("acctAlertEmail").value,
             newPin: document.getElementById("acctNewPin").value,
           },
         });
