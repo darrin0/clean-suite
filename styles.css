@@ -127,6 +127,13 @@ body {
   background-color: #eef2f6;
 }
 
+/* Hide Install Hub immediately at first paint when already running as an installed PWA */
+@media (display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui) {
+  #installHubBtn {
+    display: none !important;
+  }
+}
+
 .install-guide {
   display: flex;
   align-items: center;
