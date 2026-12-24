@@ -27,7 +27,13 @@
           <div class="brand-sub">Family-Safe · Zero-Media Apps</div>
         </div>
       </div>
-      <button type="button" class="install-btn" id="installHubBtn">Install Hub</button>
+      <div class="header-btns">
+        <button type="button" class="portal-open-btn" id="openPortalBtn">
+          <span>Parent Portal</span>
+          <span class="alert-count-badge hidden" id="headerAlertBadge">0</span>
+        </button>
+        <button type="button" class="install-btn" id="installHubBtn">Install Hub</button>
+      </div>
     </header>
 
     <div class="install-guide hidden" id="installGuideBanner" role="status" aria-live="polite">
@@ -121,6 +127,362 @@
     <footer class="hub-footer">
       Clean Studio &middot; Install any app individually to your home screen for full-screen standalone mode.
     </footer>
+  </div>
+
+  <!-- Parent Portal Modal (Multi-Family Accounts, Child Rules, Pairing, Cross-App Alerts & Push) -->
+  <div class="portal-backdrop hidden" id="portalBackdrop" role="dialog" aria-modal="true" aria-labelledby="portalTitle">
+    <div class="portal-modal">
+      <header class="portal-header">
+        <div>
+          <h2 id="portalTitle" class="portal-title">Clean Studio Parent Portal</h2>
+          <div id="portalSub" class="portal-sub">Manage child accounts, cross-app filters, and real-time alerts.</div>
+        </div>
+        <button type="button" class="portal-close-btn" id="closePortalBtn">Close</button>
+      </header>
+
+      <!-- Auth View -->
+      <div class="portal-body" id="portalAuthView">
+        <div class="auth-switch">
+          <button type="button" class="auth-tab active" id="authTabLogin">Sign In</button>
+          <button type="button" class="auth-tab" id="authTabRegister">Create Family Account</button>
+        </div>
+
+        <div class="portal-error hidden" id="portalAuthError" role="alert"></div>
+
+        <form id="portalLoginForm" class="portal-form">
+          <label class="p-label">Parent Email
+            <input type="email" id="loginEmail" class="p-input" required autocomplete="email" placeholder="parent@example.com" />
+          </label>
+          <label class="p-label">Password
+            <input type="password" id="loginPassword" class="p-input" required autocomplete="current-password" placeholder="Enter password" />
+          </label>
+          <button type="submit" class="p-btn p-btn-primary" id="loginSubmitBtn">Sign In to Parent Portal</button>
+        </form>
+
+        <form id="portalRegisterForm" class="portal-form hidden">
+          <label class="p-label">Family Name
+            <input type="text" id="regFamilyName" class="p-input" required maxlength="60" placeholder="e.g., The Smith Family" />
+          </label>
+          <label class="p-label">Parent Email
+            <input type="email" id="regEmail" class="p-input" required autocomplete="email" placeholder="parent@example.com" />
+          </label>
+          <div class="p-grid-2">
+            <label class="p-label">Password (8+ chars)
+              <input type="password" id="regPassword" class="p-input" required minlength="8" autocomplete="new-password" placeholder="Create password" />
+            </label>
+            <label class="p-label">Device Lock PIN (4–12 digits)
+              <input type="password" id="regPin" class="p-input" required inputmode="numeric" pattern="\d{4,12}" maxlength="12" placeholder="e.g., 4829" />
+            </label>
+          </div>
+          <div class="p-grid-2">
+            <label class="p-label">First Child's Name (Optional)
+              <input type="text" id="regChildName" class="p-input" maxlength="40" placeholder="e.g., Emma" />
+            </label>
+            <label class="p-label">Age Preset
+              <select id="regChildAge" class="p-input">
+                <option value="under_10">Young Kids (Under 10)</option>
+                <option value="tween_10_13">Tweens (10–13)</option>
+              </select>
+            </label>
+          </div>
+          <button type="submit" class="p-btn p-btn-primary" id="regSubmitBtn">Create Free Family Account</button>
+        </form>
+      </div>
+
+      <!-- Authenticated Dashboard View -->
+      <div class="portal-body hidden" id="portalDashView">
+        <div class="portal-tabs" role="tablist">
+          <button type="button" class="p-tab active" data-ptab="children">Children &amp; Rules</button>
+          <button type="button" class="p-tab" data-ptab="alerts">
+            Alerts &amp; Activity <span class="tab-badge hidden" id="tabAlertBadge">0</span>
+          </button>
+          <button type="button" class="p-tab" data-ptab="notifications">Notifications</button>
+          <button type="button" class="p-tab" data-ptab="account">Account</button>
+        </div>
+
+        <div class="portal-toast hidden" id="portalToast" role="status" aria-live="polite"></div>
+
+        <!-- TAB 1: CHILDREN & CROSS-APP RULES -->
+        <section class="p-panel" id="panelChildren">
+          <div class="child-bar">
+            <div class="child-pills" id="childPills"></div>
+            <button type="button" class="p-btn p-btn-secondary p-btn-sm" id="addChildToggleBtn">+ Add Child</button>
+          </div>
+
+          <form id="addChildForm" class="p-card hidden">
+            <div class="p-card-title">Add New Child Profile</div>
+            <div class="p-grid-2">
+              <label class="p-label">Child's Name
+                <input type="text" id="newChildName" class="p-input" required maxlength="40" placeholder="e.g., Noah" />
+              </label>
+              <label class="p-label">Age Band
+                <select id="newChildAge" class="p-input">
+                  <option value="under_10">Young Kids (Under 10)</option>
+                  <option value="tween_10_13">Tweens (10–13)</option>
+                </select>
+              </label>
+            </div>
+            <div class="p-row-end">
+              <button type="button" class="p-btn p-btn-secondary p-btn-sm" id="cancelAddChildBtn">Cancel</button>
+              <button type="submit" class="p-btn p-btn-primary p-btn-sm">Create Profile</button>
+            </div>
+          </form>
+
+          <div id="noChildrenBox" class="p-empty hidden">
+            No child profiles yet. Tap <strong>+ Add Child</strong> above to create a profile and pair their devices.
+          </div>
+
+          <div id="childEditor" class="hidden">
+            <!-- Child Overview & Pairing -->
+            <div class="p-card">
+              <div class="p-card-head">
+                <div>
+                  <div class="p-card-title" id="selectedChildHeading">Child Profile</div>
+                  <div class="p-hint" id="selectedChildMeta"></div>
+                </div>
+                <div class="p-btn-group">
+                  <button type="button" class="p-btn p-btn-warn p-btn-sm" id="pauseChildBtn">Pause All Apps</button>
+                  <button type="button" class="p-btn p-btn-primary p-btn-sm" id="generatePairBtn">Pair Child Device</button>
+                </div>
+              </div>
+
+              <div class="pair-box hidden" id="pairResultBox">
+                <div class="pair-code-row">
+                  <span>6-Digit Pairing Code (15 min):</span>
+                  <strong class="pair-code-val" id="pairCodeVal">------</strong>
+                </div>
+                <div class="p-hint">On your child's device, open any app and enter this code under <strong>Link Child Account</strong> — or open a direct pairing link below:</div>
+                <div class="pair-links" id="pairLinksRow"></div>
+              </div>
+
+              <div class="p-subhead">Paired Devices</div>
+              <div class="device-list" id="childDeviceList"></div>
+            </div>
+
+            <!-- Shared Cross-App Rules -->
+            <div class="p-card">
+              <div class="p-card-title">Shared Rules (All 3 Apps)</div>
+              <label class="p-toggle">
+                <span>Enable Quiet Hours (Bedtime Lock across AI, Browser &amp; Music)</span>
+                <input type="checkbox" id="ruleQuietEnabled" />
+              </label>
+              <div class="p-grid-2">
+                <label class="p-label">Quiet Start
+                  <input type="time" id="ruleQuietStart" class="p-input" />
+                </label>
+                <label class="p-label">Quiet End
+                  <input type="time" id="ruleQuietEnd" class="p-input" />
+                </label>
+              </div>
+              <label class="p-label">Custom Blocked Words / Topics (comma-separated, applies across all apps)
+                <input type="text" id="ruleCustomWords" class="p-input" placeholder="e.g., Roblox, Fortnite, TikTok, YouTube" />
+              </label>
+            </div>
+
+            <!-- Clean AI Rules -->
+            <div class="p-card">
+              <div class="p-card-title">Clean AI Controls</div>
+              <label class="p-toggle">
+                <span>Allow Clean AI</span>
+                <input type="checkbox" id="ruleAiEnabled" />
+              </label>
+              <div class="p-grid-2">
+                <label class="p-label">Age Tone Preset
+                  <select id="ruleAiAge" class="p-input">
+                    <option value="strict_under_10">Strict Kids (&lt;10)</option>
+                    <option value="tween_10_13">Tweens (10–13)</option>
+                  </select>
+                </label>
+                <label class="p-label">Daily Inquiry Limit (0 = Unlimited)
+                  <input type="number" id="ruleAiLimit" class="p-input" min="0" max="200" step="5" />
+                </label>
+              </div>
+              <label class="p-toggle">
+                <span>Homework Helper Mode (guides step-by-step)</span>
+                <input type="checkbox" id="ruleAiHomework" />
+              </label>
+              <div class="p-subhead">Optional Topic Blocks (8 core protections &amp; zero-image always locked ON)</div>
+              <div class="cat-grid">
+                <label class="p-check"><input type="checkbox" id="catPersonalInfo" /> Personal Info Protection</label>
+                <label class="p-check"><input type="checkbox" id="catScaryHorror" /> Scary &amp; Horror Content</label>
+                <label class="p-check"><input type="checkbox" id="catDatingRomance" /> Dating &amp; Mature Romance</label>
+                <label class="p-check"><input type="checkbox" id="catGamblingScams" /> Gambling, Hacking &amp; Cheating</label>
+                <label class="p-check"><input type="checkbox" id="catPoliticsNews" /> Mature Politics &amp; Crime News</label>
+              </div>
+            </div>
+
+            <!-- Clean Browser Rules -->
+            <div class="p-card">
+              <div class="p-card-title">Clean Browser Controls</div>
+              <label class="p-toggle">
+                <span>Allow Clean Browser</span>
+                <input type="checkbox" id="ruleBrowserEnabled" />
+              </label>
+              <label class="p-toggle">
+                <span>Whitelist-Only Mode (only allow domains listed below)</span>
+                <input type="checkbox" id="ruleBrowserAllowlist" />
+              </label>
+              <label class="p-label">Allowed Domains (used when Whitelist-Only Mode is ON, comma-separated)
+                <input type="text" id="ruleBrowserAllowed" class="p-input" placeholder="wikipedia.org, nasa.gov, khanacademy.org" />
+              </label>
+              <label class="p-label">Blocked Domains (always blocked, comma-separated)
+                <input type="text" id="ruleBrowserBlocked" class="p-input" placeholder="reddit.com, tiktok.com, discord.com" />
+              </label>
+              <label class="p-label">Flag Page as Questionable After N Redacted Words
+                <input type="number" id="ruleBrowserFlagThreshold" class="p-input" min="1" max="50" />
+              </label>
+            </div>
+
+            <!-- Clean Music Rules -->
+            <div class="p-card">
+              <div class="p-card-title">Clean Music Controls</div>
+              <label class="p-toggle">
+                <span>Allow Clean Music</span>
+                <input type="checkbox" id="ruleMusicEnabled" />
+              </label>
+              <label class="p-toggle">
+                <span>Lock Profanity Lyric-Muting Always ON</span>
+                <input type="checkbox" id="ruleMusicLockMute" />
+              </label>
+              <label class="p-toggle">
+                <span>Allow Clean Podcasts</span>
+                <input type="checkbox" id="ruleMusicPodcasts" />
+              </label>
+              <label class="p-toggle">
+                <span>Allow Child to Enable Auto-Scan Listening</span>
+                <input type="checkbox" id="ruleMusicAutoScan" />
+              </label>
+              <label class="p-label">Flag Track as Questionable After N Muted Swear Words
+                <input type="number" id="ruleMusicFlagThreshold" class="p-input" min="1" max="50" />
+              </label>
+            </div>
+
+            <div class="p-save-bar">
+              <button type="button" class="p-btn p-btn-danger p-btn-sm" id="deleteChildBtn">Delete Child</button>
+              <button type="button" class="p-btn p-btn-primary" id="saveChildRulesBtn">Save All Child Rules</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: CROSS-APP ALERTS & ACTIVITY FEED -->
+        <section class="p-panel hidden" id="panelAlerts">
+          <div class="filter-row">
+            <select id="evtFilterChild" class="p-input p-input-sm">
+              <option value="">All Children</option>
+            </select>
+            <select id="evtFilterApp" class="p-input p-input-sm">
+              <option value="">All Apps</option>
+              <option value="ai">Clean AI</option>
+              <option value="browser">Clean Browser</option>
+              <option value="music">Clean Music</option>
+            </select>
+            <select id="evtFilterSev" class="p-input p-input-sm">
+              <option value="alerts">Blocks &amp; Questionable</option>
+              <option value="questionable">Questionable Only</option>
+              <option value="blocks">Blocks Only</option>
+              <option value="">All Activity</option>
+            </select>
+            <button type="button" class="p-btn p-btn-secondary p-btn-sm" id="refreshEventsBtn">Refresh</button>
+            <button type="button" class="p-btn p-btn-secondary p-btn-sm" id="reviewAllEventsBtn">Mark All Read</button>
+          </div>
+          <div class="events-list" id="eventsList"></div>
+        </section>
+
+        <!-- TAB 3: CUSTOMIZABLE NOTIFICATIONS -->
+        <section class="p-panel hidden" id="panelNotifications">
+          <div class="p-card">
+            <div class="p-card-head">
+              <div>
+                <div class="p-card-title">Push Notifications on This Device</div>
+                <div class="p-hint" id="pushStatusText">Enable instant push alerts on your phone or computer (100% free via Web Push).</div>
+              </div>
+              <div class="p-btn-group">
+                <button type="button" class="p-btn p-btn-primary p-btn-sm" id="enablePushBtn">Enable Push Alerts</button>
+                <button type="button" class="p-btn p-btn-secondary p-btn-sm" id="testPushBtn">Send Test</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-card" id="notifChildCard">
+            <div class="p-card-head">
+              <div class="p-card-title">Alert Rules for <span id="notifChildName">Child</span></div>
+              <select id="notifChildSelect" class="p-input p-input-sm"></select>
+            </div>
+            <div class="p-grid-2">
+              <label class="p-label">Urgent Blocks (Self-Harm, Adult, Violence, Drugs)
+                <select id="notifHighBlock" class="p-input">
+                  <option value="instant">Instant Alert</option>
+                  <option value="digest">Inbox Only</option>
+                  <option value="off">Off</option>
+                </select>
+              </label>
+              <label class="p-label">Standard Blocks (Blocked Sites, Profanity, Explicit Music)
+                <select id="notifStdBlock" class="p-input">
+                  <option value="instant">Instant Alert</option>
+                  <option value="digest">Inbox Only</option>
+                  <option value="off">Off</option>
+                </select>
+              </label>
+              <label class="p-label">Questionable Content (Allowed, Flagged for Review)
+                <select id="notifQuestionable" class="p-input">
+                  <option value="instant">Instant Alert</option>
+                  <option value="digest">Inbox Only</option>
+                  <option value="off">Off</option>
+                </select>
+              </label>
+              <label class="p-label">Daily AI Inquiry Limit Warnings
+                <select id="notifLimitWarn" class="p-input">
+                  <option value="instant">Instant Alert</option>
+                  <option value="off">Off</option>
+                </select>
+              </label>
+            </div>
+            <label class="p-toggle">
+              <span>Send Instant Web Push Notifications</span>
+              <input type="checkbox" id="notifPushToggle" />
+            </label>
+            <label class="p-toggle">
+              <span id="notifEmailLabel">Send Instant Email Alerts</span>
+              <input type="checkbox" id="notifEmailToggle" />
+            </label>
+            <div class="p-row-end">
+              <button type="button" class="p-btn p-btn-primary" id="saveNotifBtn">Save Notification Rules</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: FAMILY ACCOUNT SETTINGS -->
+        <section class="p-panel hidden" id="panelAccount">
+          <form id="familySettingsForm" class="p-card">
+            <div class="p-card-title">Family Account Settings</div>
+            <label class="p-label">Family Name
+              <input type="text" id="acctFamilyName" class="p-input" maxlength="60" required />
+            </label>
+            <label class="p-label">Alert Email Address
+              <input type="email" id="acctAlertEmail" class="p-input" maxlength="120" />
+            </label>
+            <label class="p-label">Change Device Lock PIN (leave blank to keep current PIN)
+              <input type="password" id="acctNewPin" class="p-input" inputmode="numeric" maxlength="12" placeholder="4–12 digits" />
+            </label>
+            <div class="p-row-between">
+              <button type="button" class="p-btn p-btn-secondary" id="portalSignOutBtn">Sign Out</button>
+              <button type="submit" class="p-btn p-btn-primary">Save Account</button>
+            </div>
+          </form>
+
+          <form id="deleteFamilyForm" class="p-card p-card-danger">
+            <div class="p-card-title">Delete Family Account (COPPA Full Data Wipe)</div>
+            <div class="p-hint">Permanently deletes your family account, all child profiles, paired devices, and cross-app activity history.</div>
+            <label class="p-label">Confirm Password
+              <input type="password" id="deleteFamilyPassword" class="p-input" required placeholder="Enter your password to confirm" />
+            </label>
+            <div class="p-row-end">
+              <button type="submit" class="p-btn p-btn-danger p-btn-sm">Permanently Delete All Data</button>
+            </div>
+          </form>
+        </section>
+      </div>
+    </div>
   </div>
 
   <script type="module" src="/app.js"></script>

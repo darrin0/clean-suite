@@ -1,3 +1,5 @@
+import { initParentPortal } from "./portal.js";
+
 let deferredPrompt = null;
 
 // Capture beforeinstallprompt immediately at top-level so it is never missed
@@ -93,3 +95,4 @@ if (installBtn) {
 }
 
 updateHubInstallUI();
+initParentPortal();
