@@ -13,6 +13,7 @@ import {
   sendOptionalAlertEmail,
   sendWebPushToFamily,
   signStudioToken,
+  submitStudioBugReport,
   verifyHashedSecret,
   verifyStudioToken,
 } from "./studio-lib.js";
@@ -1040,6 +1041,71 @@ async function handleClearEvents(request, env) {
   return jsonResponse({ ok: true, cleared: true });
 }
 
+async function handleSubmitBugReport(request, env) {
+  const body = await readJson(request, 16384);
+  // Optionally attach familyId if a parent is signed in
+  let extra = { reporterRole: "user", familyId: "" };
+  try {
+    const auth = await requireParentSession(request, env);
+    if (auth.ok) extra = { reporterRole: "parent", familyId: auth.family.id };
+  } catch {}
+  const result = await submitStudioBugReport(request, env, body, "studio", extra);
+  if (!result.ok) {
+    return jsonResponse({ error: result.error }, result.status || 400);
+  }
+  return jsonResponse(result, 201);
+}
+
+async function handleListBugReports(request, env) {
+  const auth = await requireParentSession(request, env);
+  if (!auth.ok) return auth.response;
+
+  const url = new URL(request.url);
+  const status = (url.searchParams.get("status") || "").trim();
+  const limit = Math.min(Math.max(Number(url.searchParams.get("limit") || "50"), 1), 100);
+
+  let query;
+  let binds;
+  if (["open", "in_progress", "fixed", "wontfix"].includes(status)) {
+    query = `SELECT id, app, status, category, summary, steps, expected, app_version, page_path, display_mode, resolution_note, created_at, updated_at
+             FROM bug_reports WHERE status = ? ORDER BY created_at DESC LIMIT ?`;
+    binds = [status, limit];
+  } else {
+    query = `SELECT id, app, status, category, summary, steps, expected, app_version, page_path, display_mode, resolution_note, created_at, updated_at
+             FROM bug_reports ORDER BY created_at DESC LIMIT ?`;
+    binds = [limit];
+  }
+  const res = await env.STUDIO_DB.prepare(query).bind(...binds).all();
+  return jsonResponse({ bugs: Array.isArray(res?.results) ? res.results : [] });
+}
+
+async function handleUpdateBugReport(request, env, bugId) {
+  const auth = await requireParentSession(request, env);
+  if (!auth.ok) return auth.response;
+  const body = await readJson(request, 4096);
+  const status = ["open", "in_progress", "fixed", "wontfix"].includes(body.status) ? body.status : null;
+  const resolutionNote = typeof body.resolutionNote === "string" ? body.resolutionNote.trim().slice(0, 600) : null;
+  if (!status && resolutionNote === null) {
+    return jsonResponse({ error: "Provide status or resolutionNote to update." }, 400);
+  }
+  const existing = await env.STUDIO_DB.prepare("SELECT status, resolution_note FROM bug_reports WHERE id = ?")
+    .bind(bugId)
+    .first();
+  if (!existing) return jsonResponse({ error: "Bug report not found." }, 404);
+
+  await env.STUDIO_DB.prepare(
+    "UPDATE bug_reports SET status = ?, resolution_note = ?, updated_at = ? WHERE id = ?"
+  )
+    .bind(
+      status || existing.status,
+      resolutionNote !== null ? resolutionNote : existing.resolution_note,
+      new Date().toISOString(),
+      bugId
+    )
+    .run();
+  return jsonResponse({ ok: true });
+}
+
 async function handlePushSubscribe(request, env) {
   const auth = await requireParentSession(request, env);
   if (!auth.ok) return auth.response;
@@ -1129,6 +1195,17 @@ export default {
       if (pathname.startsWith("/api/")) {
         if (!env.STUDIO_DB) {
           return jsonResponse({ error: "Clean Studio database is not bound yet." }, 503);
+        }
+
+        if (pathname === "/api/bug-report" && request.method === "POST") {
+          return await handleSubmitBugReport(request, env);
+        }
+        if (pathname === "/api/family/bugs" && request.method === "GET") {
+          return await handleListBugReports(request, env);
+        }
+        const bugMatch = pathname.match(/^\/api\/family\/bugs\/([^/]+)$/);
+        if (bugMatch && request.method === "PUT") {
+          return await handleUpdateBugReport(request, env, bugMatch[1]);
         }
 
         if (pathname === "/api/family/register" && request.method === "POST") {

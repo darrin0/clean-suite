@@ -16,6 +16,7 @@
   <link rel="apple-touch-icon" href="/icons/icon-192.png" />
   <link rel="manifest" href="/manifest.json" />
   <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/bug-report.css" />
 </head>
 <body>
   <div class="hub-shell">
@@ -126,6 +127,7 @@
 
     <footer class="hub-footer">
       Clean Studio &middot; Install any app individually to your home screen for full-screen standalone mode.
+      <button type="button" class="cs-bug-footer-btn" id="reportBugBtn">Report a Bug</button>
     </footer>
   </div>
 
@@ -574,6 +576,20 @@
             </div>
           </form>
 
+          <div class="p-card">
+            <div class="p-card-head">
+              <div>
+                <div class="p-card-title">Bug Reports Inbox</div>
+                <div class="p-hint">Reports submitted across Clean Studio, AI, Music, Browser &amp; TV.</div>
+              </div>
+              <div class="p-btn-group">
+                <button type="button" class="p-btn p-btn-secondary p-btn-sm" data-open-bug-report="1">+ Report Bug</button>
+                <button type="button" class="p-btn p-btn-secondary p-btn-sm" id="refreshBugsBtn">Refresh</button>
+              </div>
+            </div>
+            <div class="device-list" id="bugReportsList"></div>
+          </div>
+
           <form id="deleteFamilyForm" class="p-card p-card-danger">
             <div class="p-card-title">Delete Family Account (COPPA Full Data Wipe)</div>
             <div class="p-hint">Permanently deletes your family account, all child profiles, paired devices, and cross-app activity history.</div>
@@ -589,6 +605,7 @@
     </div>
   </div>
 
+  <script src="/bug-report.js" data-bug-app="studio" data-bug-version="clean-studio-v14"></script>
   <script type="module" src="/app.js"></script>
 </body>
 </html>

@@ -77,6 +77,8 @@ const pEls = {
   inviteCodeVal: document.getElementById("inviteCodeVal"),
   copyInviteLinkBtn: document.getElementById("copyInviteLinkBtn"),
   familyMembersList: document.getElementById("familyMembersList"),
+  refreshBugsBtn: document.getElementById("refreshBugsBtn"),
+  bugReportsList: document.getElementById("bugReportsList"),
   familySettingsForm: document.getElementById("familySettingsForm"),
   portalSignOutBtn: document.getElementById("portalSignOutBtn"),
   deleteFamilyForm: document.getElementById("deleteFamilyForm"),
@@ -572,6 +574,68 @@ async function loadEventsFeed() {
   }
 }
 
+async function loadBugReportsList() {
+  if (!pEls.bugReportsList) return;
+  pEls.bugReportsList.replaceChildren();
+  const loading = document.createElement("div");
+  loading.className = "p-hint";
+  loading.textContent = "Loading bug reports...";
+  pEls.bugReportsList.appendChild(loading);
+  try {
+    const data = await api("/api/family/bugs?limit=30");
+    const bugs = Array.isArray(data.bugs) ? data.bugs : [];
+    pEls.bugReportsList.replaceChildren();
+    if (bugs.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "p-hint";
+      empty.textContent = "No bug reports submitted yet.";
+      pEls.bugReportsList.appendChild(empty);
+      return;
+    }
+    const appNames = { studio: "Clean Studio", ai: "Clean AI", music: "Clean Music", browser: "Clean Browser", tv: "Clean TV" };
+    for (const b of bugs) {
+      const row = document.createElement("div");
+      row.className = "device-row";
+      const info = document.createElement("div");
+      const title = document.createElement("strong");
+      title.textContent = `[${String(b.status || "open").toUpperCase()}] ${appNames[b.app] || b.app}: ${b.summary}`;
+      const sub = document.createElement("div");
+      sub.className = "p-hint";
+      const note = b.resolution_note ? ` · Fix: ${b.resolution_note}` : "";
+      sub.textContent = `#${String(b.id || "").slice(0, 8)} · ${b.category || "bug"} · ${b.app_version || ""} · ${new Date(b.created_at).toLocaleString()}${note}`;
+      info.append(title, sub);
+      row.appendChild(info);
+
+      if (b.status !== "fixed") {
+        const fixBtn = document.createElement("button");
+        fixBtn.type = "button";
+        fixBtn.className = "p-btn p-btn-secondary p-btn-sm";
+        fixBtn.textContent = "Mark Fixed";
+        fixBtn.addEventListener("click", async () => {
+          try {
+            await api(`/api/family/bugs/${encodeURIComponent(b.id)}`, {
+              method: "PUT",
+              body: { status: "fixed" },
+            });
+            showPortalToast("Marked bug report as fixed.");
+            await loadBugReportsList();
+          } catch (err) {
+            showPortalToast(err.message, true);
+          }
+        });
+        row.appendChild(fixBtn);
+      }
+      pEls.bugReportsList.appendChild(row);
+    }
+  } catch (err) {
+    pEls.bugReportsList.replaceChildren();
+    const errDiv = document.createElement("div");
+    errDiv.className = "p-hint";
+    errDiv.textContent = err.message;
+    pEls.bugReportsList.appendChild(errDiv);
+  }
+}
+
 function switchPortalTab(tabName) {
   portalState.activeTab = tabName;
   document.querySelectorAll(".p-tab").forEach((btn) => {
@@ -584,7 +648,10 @@ function switchPortalTab(tabName) {
 
   if (tabName === "alerts") loadEventsFeed();
   if (tabName === "notifications") renderNotificationForm();
-  if (tabName === "account") renderAccountForm();
+  if (tabName === "account") {
+    renderAccountForm();
+    loadBugReportsList();
+  }
 }
 
 async function refreshPortalData({ silent = false } = {}) {
@@ -993,6 +1060,10 @@ export function initParentPortal() {
       showPortalToast(err.message, true);
     }
   });
+
+  if (pEls.refreshBugsBtn) {
+    pEls.refreshBugsBtn.addEventListener("click", loadBugReportsList);
+  }
 
   // Co-Parent Invite Generator
   if (pEls.inviteCoParentBtn) {
