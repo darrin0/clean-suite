@@ -378,7 +378,30 @@ function populateChildDropdowns() {
   }
 }
 
+async function syncPushButtonState() {
+  if (!pEls.enablePushBtn) return;
+  let subscribedOnThisDevice = false;
+  try {
+    if ("serviceWorker" in navigator && "PushManager" in window && "Notification" in window && Notification.permission === "granted") {
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (reg && reg.pushManager) {
+        const sub = await reg.pushManager.getSubscription();
+        subscribedOnThisDevice = Boolean(sub);
+      }
+    }
+  } catch {}
+
+  if (subscribedOnThisDevice && portalState.myPushSubscriptionCount > 0) {
+    pEls.enablePushBtn.className = "p-btn p-btn-saved p-btn-sm";
+    pEls.enablePushBtn.textContent = "✓ Push Alerts Enabled";
+  } else {
+    pEls.enablePushBtn.className = "p-btn p-btn-secondary p-btn-sm";
+    pEls.enablePushBtn.textContent = "Enable Push Alerts";
+  }
+}
+
 function renderNotificationForm() {
+  syncPushButtonState();
   // Render current parent's personal notification override controls
   if (portalState.member) {
     const mp = portalState.member.notifications || {};
@@ -920,6 +943,7 @@ async function enableWebPushOnThisDevice() {
   });
   showPortalToast("Push alerts enabled on this device!");
   await refreshPortalData();
+  await syncPushButtonState();
 }
 
 export function initParentPortal() {

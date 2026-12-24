@@ -1,4 +1,4 @@
-const CACHE_NAME = "clean-studio-v18";
+const CACHE_NAME = "clean-studio-v19";
 const SHELL_ASSETS = [
   "/",
   "/index.html",
@@ -10,6 +10,7 @@ const SHELL_ASSETS = [
   "/manifest.json",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
+  "/icons/badge-96.png",
   "/icons/logo-suite.png",
   "/icons/logo-ai.png",
   "/icons/logo-music.png",
@@ -19,6 +20,7 @@ const SHELL_ASSETS = [
 const ALLOWED_ICONS = new Set([
   "/icons/icon-192.png",
   "/icons/icon-512.png",
+  "/icons/badge-96.png",
   "/icons/logo-suite.png",
   "/icons/logo-ai.png",
   "/icons/logo-music.png",
@@ -93,8 +95,8 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(payload.title, {
       body: payload.body,
-      icon: "/icons/icon-192.png",
-      badge: "/icons/icon-192.png",
+      icon: "/icons/logo-suite.png",
+      badge: "/icons/badge-96.png",
       tag: payload.tag || "clean-studio-alert",
       data: { url: payload.url || "/?portal=alerts" },
     })

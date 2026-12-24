@@ -41,6 +41,7 @@ const STRICT_CSP = [
 const ALLOWED_ICONS = new Set([
   "/icons/icon-192.png",
   "/icons/icon-512.png",
+  "/icons/badge-96.png",
   "/icons/logo-suite.png",
   "/icons/logo-ai.png",
   "/icons/logo-music.png",
