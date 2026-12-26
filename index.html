@@ -19,7 +19,6 @@
   <link rel="stylesheet" href="/bug-report.css" />
   <link rel="stylesheet" href="/parent-allowlist.css" />
   <script src="/studio-sync.js" data-sync-app="studio"></script>
-  <script src="/custom-skin.js"></script>
 </head>
 <body>
   <div class="hub-shell">
@@ -32,23 +31,6 @@
         </div>
       </div>
       <div class="header-btns">
-        <div class="skins-menu-wrap" id="skinsMenuWrap">
-          <button type="button" class="install-btn" id="skinsMenuBtn" aria-haspopup="true" aria-expanded="false" aria-controls="skinsPopover">
-            Skins
-          </button>
-          <div class="skins-popover hidden" id="skinsPopover" role="menu" aria-label="Skins menu">
-            <div class="skins-popover-title">App Skin</div>
-            <div class="skins-choice-row">
-              <button type="button" class="skins-choice-btn active" id="skinDefaultBtn">Default</button>
-              <button type="button" class="skins-choice-btn" id="skinCustomBtn">Custom Color</button>
-            </div>
-            <div class="skins-color-row hidden" id="skinsColorRow">
-              <label class="skins-color-label" for="skinsColorInput">Pick 1 color</label>
-              <input type="color" id="skinsColorInput" class="skins-color-input" value="#1e3a5f" aria-label="Choose custom background color" />
-              <button type="button" class="skins-sync-btn" id="skinsSyncAppsBtn">Apply to All Apps</button>
-            </div>
-          </div>
-        </div>
         <button type="button" class="portal-open-btn" id="openPortalBtn">
           <span>Parent Portal</span>
           <span class="alert-count-badge hidden" id="headerAlertBadge">0</span>
@@ -765,7 +747,7 @@
   </div>
 
   <script src="/parent-allowlist.js" data-allowlist-app="studio"></script>
-  <script src="/bug-report.js" data-bug-app="studio" data-bug-version="clean-studio-v34"></script>
+  <script src="/bug-report.js" data-bug-app="studio" data-bug-version="clean-studio-v35"></script>
   <script type="module" src="/app.js"></script>
 </body>
 </html>

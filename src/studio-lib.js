@@ -1050,3 +1050,63 @@ export async function submitStudioBugReport(request, env, body, defaultApp = "st
     createdAt: nowIso,
   };
 }
+
+const VALID_DEVICE_SKINS = new Set([
+  "dark", "light", "sepia", "linen", "rose", "midnight", "ocean", "retro", "3d", "custom",
+]);
+const DEVICE_SKIN_ALIASES = {
+  daylight: "light",
+  night: "dark",
+  blush: "rose",
+  girly: "rose",
+};
+
+export async function getDeviceSkin(env, token) {
+  if (!env?.STUDIO_DB || !token) return null;
+  try {
+    const hash = await sha256Hex(`skin:${token}`);
+    const row = await env.STUDIO_DB.prepare(
+      "SELECT skin_id, custom_color, updated_at FROM device_skins WHERE token_hash = ?"
+    )
+      .bind(hash)
+      .first();
+    if (!row) return null;
+    const norm = DEVICE_SKIN_ALIASES[row.skin_id] || row.skin_id;
+    return {
+      skin: VALID_DEVICE_SKINS.has(norm) ? norm : "dark",
+      customColor: /^#[0-9a-f]{6}$/i.test(String(row.custom_color || ""))
+        ? String(row.custom_color).toLowerCase()
+        : "",
+      updatedAt: String(row.updated_at || ""),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function saveDeviceSkin(env, token, payload) {
+  if (!env?.STUDIO_DB || !token) {
+    return { ok: false, status: 400, error: "Device is not linked to Clean Studio." };
+  }
+  const rawSkin = String(payload?.skin || "").trim().toLowerCase();
+  const skin = DEVICE_SKIN_ALIASES[rawSkin] || rawSkin;
+  if (!VALID_DEVICE_SKINS.has(skin)) {
+    return { ok: false, status: 400, error: "Invalid skin option." };
+  }
+  const rawColor = String(payload?.customColor || payload?.color || "").trim();
+  const customColor = /^#[0-9a-f]{6}$/i.test(rawColor) ? rawColor.toLowerCase() : "";
+  if (skin === "custom" && !customColor) {
+    return { ok: false, status: 400, error: "Please choose a valid hex color." };
+  }
+  const hash = await sha256Hex(`skin:${token}`);
+  const nowIso = new Date().toISOString();
+  await env.STUDIO_DB.prepare(
+    "CREATE TABLE IF NOT EXISTS device_skins (token_hash TEXT PRIMARY KEY, skin_id TEXT NOT NULL, custom_color TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL)"
+  ).run();
+  await env.STUDIO_DB.prepare(
+    "INSERT OR REPLACE INTO device_skins (token_hash, skin_id, custom_color, updated_at) VALUES (?, ?, ?, ?)"
+  )
+    .bind(hash, skin, customColor, nowIso)
+    .run();
+  return { ok: true, skin, customColor, updatedAt: nowIso };
+}
