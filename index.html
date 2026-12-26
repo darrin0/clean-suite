@@ -17,6 +17,7 @@
   <link rel="manifest" href="/manifest.json" />
   <link rel="stylesheet" href="/styles.css" />
   <link rel="stylesheet" href="/bug-report.css" />
+  <link rel="stylesheet" href="/parent-allowlist.css" />
   <!-- TEMPORARY CHRISTMAS SURPRISE (remove these 2 lines + christmas.* to delete) -->
   <link rel="stylesheet" href="/christmas.css" />
 </head>
@@ -129,6 +130,7 @@
 
     <footer class="hub-footer">
       Clean Studio &middot; Install any app individually to your home screen for full-screen standalone mode.
+      <button type="button" class="cs-bug-footer-btn" data-open-allowlist="1">Sites to Approve</button>
       <button type="button" class="cs-bug-footer-btn" id="reportBugBtn">Bug / Feature</button>
     </footer>
   </div>
@@ -225,6 +227,17 @@
           </label>
           <button type="submit" class="p-btn p-btn-primary" id="joinSubmitBtn">Join Family Account</button>
         </form>
+
+        <div class="setup-allowlist-card">
+          <div class="setup-allowlist-head">
+            <div>
+              <div class="p-card-title">Parent Setup: Sites to Approve</div>
+              <div class="p-hint">Using Google Family Link or a web filter? Approve these sites so Clean Studio, Clean AI, Clean Music &amp; Clean Browser work without blocks.</div>
+            </div>
+            <button type="button" class="p-btn p-btn-secondary p-btn-sm" id="toggleAuthSitesBtn" aria-expanded="false" aria-controls="authSitesMount">Show List</button>
+          </div>
+          <div id="authSitesMount" class="setup-allowlist-body hidden"></div>
+        </div>
       </div>
 
       <!-- Authenticated Dashboard View -->
@@ -235,6 +248,7 @@
             Alerts <span class="tab-badge hidden" id="tabAlertBadge">0</span>
           </button>
           <button type="button" class="p-tab" data-ptab="notifications">Notify</button>
+          <button type="button" class="p-tab" data-ptab="sites">Sites</button>
           <button type="button" class="p-tab" data-ptab="account">Account</button>
           <button type="button" class="help-icon-btn" id="dashHelpBtn" aria-label="Help for this tab" aria-expanded="false" aria-controls="dashHelpBox" title="How this tab works">?</button>
         </div>
@@ -300,6 +314,10 @@
                 </div>
                 <div class="p-hint">On your child's device, open any app and enter this code under <strong>Link Child Account</strong> — or open a direct pairing link below:</div>
                 <div class="pair-links" id="pairLinksRow"></div>
+                <div class="pair-sites-hint">
+                  <span>Using Family Link? Make sure the required Clean Studio sites are approved on this phone:</span>
+                  <button type="button" class="p-btn p-btn-secondary p-btn-sm" id="pairOpenSitesBtn">View Approved Sites</button>
+                </div>
               </div>
 
               <div class="p-subhead">Paired Devices</div>
@@ -550,7 +568,12 @@
           </div>
         </section>
 
-        <!-- TAB 4: FAMILY ACCOUNT SETTINGS -->
+        <!-- TAB 4: PARENT SETUP — APPROVED SITES LIST -->
+        <section class="p-panel hidden" id="panelSites">
+          <div id="portalSitesMount"></div>
+        </section>
+
+        <!-- TAB 5: FAMILY ACCOUNT SETTINGS -->
         <section class="p-panel hidden" id="panelAccount">
           <div class="p-card">
             <div class="p-card-head">
@@ -628,7 +651,8 @@
     </div>
   </div>
 
-  <script src="/bug-report.js" data-bug-app="studio" data-bug-version="clean-studio-v24"></script>
+  <script src="/parent-allowlist.js" data-allowlist-app="studio"></script>
+  <script src="/bug-report.js" data-bug-app="studio" data-bug-version="clean-studio-v25"></script>
   <!-- TEMPORARY CHRISTMAS SURPRISE (remove this line + christmas.* to delete) -->
   <script src="/christmas.js"></script>
   <script type="module" src="/app.js"></script>

@@ -789,6 +789,14 @@ const DASH_HELP_CONTENT = {
       "Each parent can follow the shared child defaults or enable personal alert overrides so Mom and Dad can choose different thresholds.",
     ],
   },
+  sites: {
+    title: "Parent Setup: Sites to Approve",
+    bullets: [
+      "If your child's phone uses Google Family Link ('Only allow approved sites') or a DNS filter, approve each site on this list so Clean Studio, Clean AI, Clean Music, and Clean Browser work smoothly.",
+      "Tap Copy next to any address to paste it one by one into Family Link, or tap Copy Full List for filters that accept a full list.",
+      "Spotify requires google.com only while signing in — unblock google.com during Spotify login, then block or remove it right afterward.",
+    ],
+  },
   account: {
     title: "Account, Co-Parents & Bug Reports",
     bullets: [
@@ -857,6 +865,8 @@ function switchPortalTab(tabName) {
   document.getElementById("panelChildren").classList.toggle("hidden", tabName !== "children");
   document.getElementById("panelAlerts").classList.toggle("hidden", tabName !== "alerts");
   document.getElementById("panelNotifications").classList.toggle("hidden", tabName !== "notifications");
+  const panelSites = document.getElementById("panelSites");
+  if (panelSites) panelSites.classList.toggle("hidden", tabName !== "sites");
   document.getElementById("panelAccount").classList.toggle("hidden", tabName !== "account");
 
   if (pEls.dashHelpBox && !pEls.dashHelpBox.classList.contains("hidden")) {
@@ -865,9 +875,17 @@ function switchPortalTab(tabName) {
 
   if (tabName === "alerts") loadEventsFeed();
   if (tabName === "notifications") renderNotificationForm();
+  if (tabName === "sites") renderPortalSitesTab();
   if (tabName === "account") {
     renderAccountForm();
     loadBugReportsList();
+  }
+}
+
+function renderPortalSitesTab() {
+  const mount = document.getElementById("portalSitesMount");
+  if (mount && window.CleanStudioAllowlist && typeof window.CleanStudioAllowlist.renderInto === "function") {
+    window.CleanStudioAllowlist.renderInto(mount, { showSpotifyLoginTip: false });
   }
 }
 
@@ -1101,6 +1119,25 @@ export function initParentPortal() {
   document.querySelectorAll(".p-tab").forEach((btn) => {
     btn.addEventListener("click", () => switchPortalTab(btn.getAttribute("data-ptab")));
   });
+
+  // Parent Setup: Approved Sites inline list (both in auth setup view and in pair-device box)
+  const toggleAuthSitesBtn = document.getElementById("toggleAuthSitesBtn");
+  const authSitesMount = document.getElementById("authSitesMount");
+  if (toggleAuthSitesBtn && authSitesMount) {
+    toggleAuthSitesBtn.addEventListener("click", () => {
+      const willOpen = authSitesMount.classList.contains("hidden");
+      if (willOpen && !authSitesMount.hasChildNodes() && window.CleanStudioAllowlist) {
+        window.CleanStudioAllowlist.renderInto(authSitesMount, { showSpotifyLoginTip: false });
+      }
+      authSitesMount.classList.toggle("hidden", !willOpen);
+      toggleAuthSitesBtn.setAttribute("aria-expanded", willOpen ? "true" : "false");
+      toggleAuthSitesBtn.textContent = willOpen ? "Hide List" : "Show List";
+    });
+  }
+  const pairOpenSitesBtn = document.getElementById("pairOpenSitesBtn");
+  if (pairOpenSitesBtn) {
+    pairOpenSitesBtn.addEventListener("click", () => switchPortalTab("sites"));
+  }
 
   // Add Child
   pEls.addChildToggleBtn.addEventListener("click", () => pEls.addChildForm.classList.toggle("hidden"));
