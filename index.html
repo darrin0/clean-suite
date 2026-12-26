@@ -315,6 +315,18 @@
 
         <div class="portal-toast hidden" id="portalToast" role="status" aria-live="polite"></div>
 
+        <div class="p-card hidden" id="pushSetupBanner" style="border-color:rgba(245,158,11,0.55);background:rgba(245,158,11,0.08);margin-bottom:12px;">
+          <div class="p-card-head">
+            <div>
+              <div class="p-card-title">Push Alerts Not Enabled on This Device</div>
+              <div class="p-hint" id="pushSetupBannerHint">Tap Enable Push Alerts so your phone notifies you immediately when a child triggers an alert.</div>
+            </div>
+            <div class="p-btn-group">
+              <button type="button" class="p-btn p-btn-primary p-btn-sm" id="bannerEnablePushBtn">Enable Push Alerts</button>
+            </div>
+          </div>
+        </div>
+
         <!-- TAB 1: CHILDREN & CROSS-APP RULES -->
         <section class="p-panel" id="panelChildren">
           <div class="child-bar">

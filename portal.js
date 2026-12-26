@@ -77,6 +77,9 @@ const pEls = {
   pushStatusText: document.getElementById("pushStatusText"),
   enablePushBtn: document.getElementById("enablePushBtn"),
   testPushBtn: document.getElementById("testPushBtn"),
+  pushSetupBanner: document.getElementById("pushSetupBanner"),
+  pushSetupBannerHint: document.getElementById("pushSetupBannerHint"),
+  bannerEnablePushBtn: document.getElementById("bannerEnablePushBtn"),
   notifChildCard: document.getElementById("notifChildCard"),
   notifChildName: document.getElementById("notifChildName"),
   notifChildSelect: document.getElementById("notifChildSelect"),
@@ -398,25 +401,65 @@ function populateChildDropdowns() {
   }
 }
 
+let pushAutoSyncAttempted = false;
+
 async function syncPushButtonState() {
   if (!pEls.enablePushBtn) return;
   let subscribedOnThisDevice = false;
+  let existingSub = null;
   try {
     if ("serviceWorker" in navigator && "PushManager" in window && "Notification" in window && Notification.permission === "granted") {
-      const reg = await navigator.serviceWorker.getRegistration();
+      const reg = (await navigator.serviceWorker.getRegistration()) || (await navigator.serviceWorker.ready.catch(() => null));
       if (reg && reg.pushManager) {
-        const sub = await reg.pushManager.getSubscription();
-        subscribedOnThisDevice = Boolean(sub);
+        existingSub = await reg.pushManager.getSubscription();
+        subscribedOnThisDevice = Boolean(existingSub);
       }
     }
   } catch {}
 
-  if (subscribedOnThisDevice && portalState.myPushSubscriptionCount > 0) {
+  // Self-heal: if this browser already granted permission & holds a subscription, but the server has 0 rows for this parent, re-sync automatically
+  if (subscribedOnThisDevice && existingSub && portalState.myPushSubscriptionCount === 0 && portalState.member && !pushAutoSyncAttempted) {
+    pushAutoSyncAttempted = true;
+    try {
+      await api("/api/push/subscribe", {
+        method: "POST",
+        body: {
+          subscription: existingSub.toJSON(),
+          deviceLabel: navigator.userAgent.includes("Android")
+            ? "Android Parent Phone"
+            : navigator.userAgent.includes("iPhone")
+              ? "iPhone Parent Device"
+              : "Parent Browser",
+        },
+      });
+      portalState.myPushSubscriptionCount = 1;
+      portalState.pushSubscriptionCount = Math.max(1, portalState.pushSubscriptionCount);
+    } catch {}
+  }
+
+  const isActiveHere = subscribedOnThisDevice && portalState.myPushSubscriptionCount > 0;
+  if (isActiveHere) {
     pEls.enablePushBtn.className = "p-btn p-btn-saved p-btn-sm";
     pEls.enablePushBtn.textContent = "✓ Push Alerts Enabled";
   } else {
     pEls.enablePushBtn.className = "p-btn p-btn-secondary p-btn-sm";
     pEls.enablePushBtn.textContent = "Enable Push Alerts";
+  }
+
+  if (pEls.pushSetupBanner) {
+    const showBanner = Boolean(portalState.member) && !isActiveHere;
+    pEls.pushSetupBanner.classList.toggle("hidden", !showBanner);
+    if (showBanner && pEls.pushSetupBannerHint) {
+      const isIos = /iPhone|iPad|iPod/i.test(navigator.userAgent || "");
+      const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+      if (isIos && !isStandalone) {
+        pEls.pushSetupBannerHint.textContent = "On iPhone, install Clean Studio to your Home Screen first (Share → Add to Home Screen), then open it and tap Enable Push Alerts.";
+      } else if ("Notification" in window && Notification.permission === "denied") {
+        pEls.pushSetupBannerHint.textContent = "Notifications are currently blocked for this site in your browser settings. Allow notifications in Site Settings, then tap Enable Push Alerts.";
+      } else {
+        pEls.pushSetupBannerHint.textContent = "Tap Enable Push Alerts so your phone notifies you immediately when a child triggers an alert.";
+      }
+    }
   }
 }
 
@@ -985,8 +1028,19 @@ function closePortal() {
 }
 
 async function enableWebPushOnThisDevice() {
+  const isIos = /iPhone|iPad|iPod/i.test(navigator.userAgent || "");
+  const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
   if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
-    showPortalToast("Web Push isn't supported in this browser. On iPhone, install Clean Studio to your Home Screen first.", true);
+    showPortalToast(
+      isIos && !isStandalone
+        ? "On iPhone, install Clean Studio to your Home Screen first (Share → Add to Home Screen), then reopen it to enable push alerts."
+        : "Web Push isn't supported in this browser.",
+      true
+    );
+    return;
+  }
+  if (Notification.permission === "denied") {
+    showPortalToast("Notifications are blocked for this site in your phone/browser settings. Allow notifications in Site Settings, then try again.", true);
     return;
   }
   const perm = await Notification.requestPermission();
@@ -994,16 +1048,52 @@ async function enableWebPushOnThisDevice() {
     showPortalToast("Notification permission was not granted.", true);
     return;
   }
-  const reg = await navigator.serviceWorker.ready;
+
+  // Ensure the service worker is actively registered so navigator.serviceWorker.ready never stalls
+  let reg = await navigator.serviceWorker.getRegistration();
+  if (!reg) {
+    reg = await navigator.serviceWorker.register("/sw.js");
+  }
+  reg = await Promise.race([
+    navigator.serviceWorker.ready,
+    new Promise((_, reject) => setTimeout(() => reject(new Error("Service worker took too long to activate — refresh the page and tap Enable Push Alerts again.")), 6000)),
+  ]);
+
   let publicKey = portalState.vapidPublicKey;
   if (!publicKey) {
     const keyRes = await api("/api/push/public-key");
     publicKey = keyRes.publicKey;
   }
-  const sub = await reg.pushManager.subscribe({
-    userVisibleOnly: true,
-    applicationServerKey: urlBase64ToUint8Array(publicKey),
-  });
+  const appServerKey = urlBase64ToUint8Array(publicKey);
+
+  // Reuse matching subscription or clear a stale-key subscription to avoid InvalidStateError
+  let sub = await reg.pushManager.getSubscription();
+  if (sub) {
+    try {
+      const existingKeyBuf = sub.options && sub.options.applicationServerKey;
+      let keyMatches = true;
+      if (existingKeyBuf) {
+        const existingBytes = new Uint8Array(existingKeyBuf);
+        keyMatches =
+          existingBytes.length === appServerKey.length &&
+          existingBytes.every((b, i) => b === appServerKey[i]);
+      }
+      if (!keyMatches) {
+        await sub.unsubscribe();
+        sub = null;
+      }
+    } catch {
+      try { await sub.unsubscribe(); } catch {}
+      sub = null;
+    }
+  }
+  if (!sub) {
+    sub = await reg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: appServerKey,
+    });
+  }
+
   const subJson = sub.toJSON();
   await api("/api/push/subscribe", {
     method: "POST",
@@ -1016,7 +1106,7 @@ async function enableWebPushOnThisDevice() {
           : "Parent Browser",
     },
   });
-  showPortalToast("Push alerts enabled on this device!");
+  showPortalToast("Push alerts enabled on this device! Tap Send Test to verify.");
   await refreshPortalData();
   await syncPushButtonState();
 }
@@ -1377,10 +1467,21 @@ export function initParentPortal() {
   pEls.enablePushBtn.addEventListener("click", () => {
     enableWebPushOnThisDevice().catch((err) => showPortalToast(err.message, true));
   });
+  if (pEls.bannerEnablePushBtn) {
+    pEls.bannerEnablePushBtn.addEventListener("click", () => {
+      enableWebPushOnThisDevice().catch((err) => showPortalToast(err.message, true));
+    });
+  }
   pEls.testPushBtn.addEventListener("click", async () => {
     try {
       const res = await api("/api/push/test", { method: "POST" });
-      showPortalToast(`Test sent! Push delivered: ${res.pushSent}${res.emailSent ? " · Email sent!" : ""}`);
+      if (res.pushAttempted === 0) {
+        showPortalToast("No parent devices are subscribed yet. Tap Enable Push Alerts on this device first!", true);
+      } else if (res.pushSent === 0 && res.pushError) {
+        showPortalToast(`Push failed: ${res.pushError}`, true);
+      } else {
+        showPortalToast(`Test sent! Push delivered to ${res.pushSent}/${res.pushAttempted} device(s)${res.emailSent ? " · Email sent!" : ""}`);
+      }
     } catch (err) {
       showPortalToast(err.message, true);
     }

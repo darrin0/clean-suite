@@ -1265,7 +1265,14 @@ async function handlePushTest(request, env) {
     );
   }
 
-  return jsonResponse({ ok: true, pushSent: pushRes.sent, emailSent });
+  return jsonResponse({
+    ok: true,
+    pushSent: pushRes.sent,
+    pushAttempted: pushRes.attempted || 0,
+    pushFailed: pushRes.failed || 0,
+    pushError: pushRes.lastError || "",
+    emailSent,
+  });
 }
 
 // ============================================================================
