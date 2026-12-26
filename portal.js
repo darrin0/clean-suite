@@ -538,6 +538,24 @@ function renderAccountForm() {
   }
 }
 
+function extractSafeEventUrl(ev) {
+  let candidate = "";
+  try {
+    const meta = typeof ev.meta_json === "string" ? JSON.parse(ev.meta_json) : ev.meta;
+    if (meta && typeof meta.url === "string") candidate = meta.url.trim();
+  } catch {}
+  if (!candidate && typeof ev.detail === "string") {
+    const m = ev.detail.match(/URL:\s*(https?:\/\/[^\s]+)/i) || ev.detail.match(/(https?:\/\/[^\s]+)/i);
+    if (m) candidate = m[1].trim();
+  }
+  if (!candidate) return "";
+  try {
+    const u = new URL(candidate);
+    if (u.protocol === "https:" || u.protocol === "http:") return u.href;
+  } catch {}
+  return "";
+}
+
 async function loadEventsFeed() {
   pEls.eventsList.replaceChildren();
   const loading = document.createElement("div");
@@ -606,6 +624,8 @@ async function loadEventsFeed() {
 
       card.append(top, summary);
 
+      const eventUrl = extractSafeEventUrl(ev);
+
       if (ev.detail) {
         const detail = document.createElement("div");
         detail.className = "event-detail";
@@ -615,6 +635,16 @@ async function loadEventsFeed() {
 
       const actions = document.createElement("div");
       actions.className = "event-actions";
+
+      if (eventUrl) {
+        const openSiteLink = document.createElement("a");
+        openSiteLink.className = "p-btn p-btn-secondary p-btn-sm event-review-link";
+        openSiteLink.href = eventUrl;
+        openSiteLink.target = "_blank";
+        openSiteLink.rel = "noopener noreferrer";
+        openSiteLink.textContent = "Review Page ↗";
+        actions.appendChild(openSiteLink);
+      }
 
       if (!ev.reviewed) {
         const revBtn = document.createElement("button");

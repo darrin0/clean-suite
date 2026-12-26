@@ -981,6 +981,12 @@ body {
   max-width: 460px;
 }
 
+.event-review-link {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+
 .setup-allowlist-card {
   margin-top: 8px;
   border: 1px solid var(--border);
