@@ -20,6 +20,7 @@ const portalState = {
   emailConfigured: false,
   vapidPublicKey: "",
   lastInviteLink: "",
+  lastInviteCode: "",
 };
 
 const pEls = {
@@ -87,6 +88,7 @@ const pEls = {
   inviteCoParentBtn: document.getElementById("inviteCoParentBtn"),
   inviteResultBox: document.getElementById("inviteResultBox"),
   inviteCodeVal: document.getElementById("inviteCodeVal"),
+  shareInviteLinkBtn: document.getElementById("shareInviteLinkBtn"),
   copyInviteLinkBtn: document.getElementById("copyInviteLinkBtn"),
   familyMembersList: document.getElementById("familyMembersList"),
   bugsFilterType: document.getElementById("bugsFilterType"),
@@ -760,13 +762,13 @@ const AUTH_HELP_CONTENT = {
       "You don't need to sign in first — submitting this form creates your family account and signs you straight into the Parent Portal.",
       "If an account already exists with your email, nothing will be overwritten — it will ask you to sign in instead.",
       "Device Lock PIN: a 4–12 digit PIN required on your kids' devices before anyone can unlink an app from your family.",
-      "Adding a second parent? Don't create a second family here. Once signed in, go to Account → + Invite Co-Parent so both parents manage the same kids.",
+      "Adding a second parent? Don't create a second family here. Once signed in, go to Family → + Invite Co-Parent so both parents manage the same kids.",
     ],
   },
   join: {
     title: "Joining an Existing Family as a Co-Parent",
     bullets: [
-      "Have the first parent open Parent Portal → Account → + Invite Co-Parent to generate an 8-character invite code (or direct link).",
+      "Have the first parent open Parent Portal → Family → + Invite Co-Parent to generate an 8-character invite code (or direct link).",
       "You'll create your own private email and password — no need to share logins.",
       "Both parents manage the exact same children, rules, and activity feed, and each parent can customize their own alert notifications.",
     ],
@@ -805,7 +807,7 @@ const DASH_HELP_CONTENT = {
     ],
   },
   account: {
-    title: "Account, Co-Parents & Bug Reports",
+    title: "Family Settings, Co-Parents & Feedback",
     bullets: [
       "Tap + Invite Co-Parent to add a spouse or guardian with their own email, password, and personal notification preferences.",
       "Update your display name, alert email, or shared Device Lock PIN anytime. Only the primary family owner can permanently delete the entire family.",
@@ -1092,7 +1094,7 @@ export function initParentPortal() {
       saveToken(data.token);
       await refreshPortalData();
       switchPortalTab("children");
-      showPortalToast("Family account created! Pair your child's devices or invite a co-parent in Account.");
+      showPortalToast("Family account created! Pair your child's devices or invite a co-parent in the Family tab.");
     } catch (err) {
       showAuthError(err.message);
     }
@@ -1401,11 +1403,38 @@ export function initParentPortal() {
       try {
         const res = await api("/api/family/invites", { method: "POST" });
         portalState.lastInviteLink = res.inviteLink || "";
-        if (pEls.inviteCodeVal) pEls.inviteCodeVal.textContent = res.formattedCode || res.code;
+        portalState.lastInviteCode = res.formattedCode || res.code || "";
+        if (pEls.inviteCodeVal) pEls.inviteCodeVal.textContent = portalState.lastInviteCode;
         if (pEls.inviteResultBox) pEls.inviteResultBox.classList.remove("hidden");
         showPortalToast("Co-Parent invite code generated (valid 48 hours).");
       } catch (err) {
         showPortalToast(err.message, true);
+      }
+    });
+  }
+
+  if (pEls.shareInviteLinkBtn) {
+    pEls.shareInviteLinkBtn.addEventListener("click", async () => {
+      if (!portalState.lastInviteLink) return;
+      const famName = portalState.family?.familyName || "Clean Studio";
+      const shareText = `Join ${famName} on Clean Studio as a Co-Parent (invite code: ${portalState.lastInviteCode}):`;
+      if (navigator.share && typeof navigator.share === "function") {
+        try {
+          await navigator.share({
+            title: `Join ${famName} on Clean Studio`,
+            text: shareText,
+            url: portalState.lastInviteLink,
+          });
+          return;
+        } catch (err) {
+          if (err && err.name === "AbortError") return;
+        }
+      }
+      try {
+        await navigator.clipboard.writeText(`${shareText}\n${portalState.lastInviteLink}`);
+        showPortalToast("Co-Parent invite copied! Paste it into a text or email.");
+      } catch {
+        window.prompt("Copy this Co-Parent invite link:", portalState.lastInviteLink);
       }
     });
   }

@@ -307,7 +307,7 @@
           </button>
           <button type="button" class="p-tab" data-ptab="notifications">Notify</button>
           <button type="button" class="p-tab" data-ptab="sites">Sites</button>
-          <button type="button" class="p-tab" data-ptab="account">Account</button>
+          <button type="button" class="p-tab" data-ptab="account">Family</button>
           <button type="button" class="help-icon-btn" id="dashHelpBtn" aria-label="Help for this tab" aria-expanded="false" aria-controls="dashHelpBox" title="How this tab works">?</button>
         </div>
 
@@ -647,8 +647,9 @@
                 <span>Co-Parent Invite Code (valid 48h):</span>
                 <strong class="pair-code-val" id="inviteCodeVal">---- ----</strong>
               </div>
-              <div class="p-hint">Send this code or tap Copy Link below — your co-parent creates their own private login and joins your family automatically:</div>
+              <div class="p-hint">Share or copy this invite link — your co-parent creates their own private login and joins your family automatically:</div>
               <div class="pair-links">
+                <button type="button" class="pair-link-btn pair-link-primary" id="shareInviteLinkBtn">Share Invite</button>
                 <button type="button" class="pair-link-btn" id="copyInviteLinkBtn">Copy Direct Invite Link</button>
               </div>
             </div>
@@ -710,7 +711,7 @@
   </div>
 
   <script src="/parent-allowlist.js" data-allowlist-app="studio"></script>
-  <script src="/bug-report.js" data-bug-app="studio" data-bug-version="clean-studio-v29"></script>
+  <script src="/bug-report.js" data-bug-app="studio" data-bug-version="clean-studio-v30"></script>
   <script type="module" src="/app.js"></script>
 </body>
 </html>
