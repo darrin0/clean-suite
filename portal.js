@@ -359,6 +359,7 @@ function renderChildrenSection() {
 
   document.getElementById("ruleMusicEnabled").checked = p.music.enabled !== false;
   document.getElementById("ruleMusicLockMute").checked = p.music.strictLyricMuteLocked !== false;
+  document.getElementById("ruleMusicFilterLordsName").checked = p.music.filterLordsNameInVain !== false;
   document.getElementById("ruleMusicPodcasts").checked = p.music.podcastsAllowed !== false;
   document.getElementById("ruleMusicAutoScan").checked = Boolean(p.music.autoScanAllowed);
   document.getElementById("ruleMusicFlagThreshold").value = String(p.music.flagMuteThreshold ?? 5);
@@ -1378,6 +1379,7 @@ export function initParentPortal() {
       music: {
         enabled: document.getElementById("ruleMusicEnabled").checked,
         strictLyricMuteLocked: document.getElementById("ruleMusicLockMute").checked,
+        filterLordsNameInVain: document.getElementById("ruleMusicFilterLordsName").checked,
         podcastsAllowed: document.getElementById("ruleMusicPodcasts").checked,
         autoScanAllowed: document.getElementById("ruleMusicAutoScan").checked,
         flagMuteThreshold: Number(document.getElementById("ruleMusicFlagThreshold").value || 5),
