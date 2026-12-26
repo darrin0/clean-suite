@@ -265,7 +265,14 @@ function renderChildDevices(childId) {
     row.className = "device-row";
 
     const info = document.createElement("div");
-    const appName = dev.app === "ai" ? "Clean AI" : dev.app === "music" ? "Clean Music" : "Clean Browser";
+    const appName =
+      dev.app === "all"
+        ? "All Apps (AI · Music · Browser)"
+        : dev.app === "ai"
+          ? "Clean AI"
+          : dev.app === "music"
+            ? "Clean Music"
+            : "Clean Browser";
     const title = document.createElement("strong");
     title.textContent = `${appName} — ${dev.device_label || "Child Device"}`;
     const sub = document.createElement("div");
@@ -1178,28 +1185,39 @@ export function initParentPortal() {
     }
   });
 
-  // Generate 6-digit Pairing Code
+  // Generate 6-digit Pairing Code (unified across ALL Clean Studio apps)
   pEls.generatePairBtn.addEventListener("click", async () => {
     const child = getSelectedChild();
     if (!child) return;
     try {
       const res = await api(`/api/family/children/${encodeURIComponent(child.id)}/pair`, { method: "POST" });
+      const unifiedUrl = res.pairUrl || (res.links && res.links.all) || `https://clean-suite.tvstandselect.workers.dev/?pair=${res.code}`;
       pEls.pairCodeVal.textContent = res.code;
       pEls.pairLinksRow.replaceChildren();
-      const entries = [
-        ["Pair Clean AI", res.links.ai],
-        ["Pair Clean Music", res.links.music],
-        ["Pair Clean Browser", res.links.browser],
-      ];
-      for (const [label, href] of entries) {
-        const a = document.createElement("a");
-        a.className = "pair-link-btn";
-        a.href = href;
-        a.target = "_blank";
-        a.rel = "noopener";
-        a.textContent = label;
-        pEls.pairLinksRow.appendChild(a);
-      }
+
+      const copyBtn = document.createElement("button");
+      copyBtn.type = "button";
+      copyBtn.className = "pair-link-btn pair-link-primary";
+      copyBtn.textContent = "Copy One-Tap Pair Link (All Apps)";
+      copyBtn.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(unifiedUrl);
+          copyBtn.textContent = "✓ Pair Link Copied!";
+          showPortalToast("One-tap all-apps pair link copied! Open it on your child's device.");
+          setTimeout(() => { copyBtn.textContent = "Copy One-Tap Pair Link (All Apps)"; }, 2200);
+        } catch {
+          showPortalToast("Copy the 6-digit code above and enter it in any Clean Studio app.", true);
+        }
+      });
+
+      const openLink = document.createElement("a");
+      openLink.className = "pair-link-btn";
+      openLink.href = unifiedUrl;
+      openLink.target = "_blank";
+      openLink.rel = "noopener";
+      openLink.textContent = "Pair This Device (All Apps)";
+
+      pEls.pairLinksRow.append(copyBtn, openLink);
       pEls.pairResultBox.classList.remove("hidden");
     } catch (err) {
       showPortalToast(err.message, true);

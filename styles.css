@@ -861,6 +861,33 @@ body {
   font-size: 12.5px;
   font-weight: 700;
   text-decoration: none;
+  cursor: pointer;
+}
+
+.pair-link-primary {
+  background: var(--suite);
+  border-color: var(--suite);
+  color: #ffffff;
+}
+
+.device-pair-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #dcfce7;
+  border: 1px solid #86efac;
+  color: #166534;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.hub-pair-modal {
+  max-width: 460px;
 }
 
 .setup-allowlist-card {

@@ -3,17 +3,20 @@
 // ============================================================================
 
 import {
+  claimPairingCode,
   defaultChildPolicy,
   defaultMemberNotificationPrefs,
   defaultNotificationPrefs,
   getOrCreateVapidKeys,
   hashSecret,
+  resolvePairedDevice,
   sanitizeChildPolicy,
   sanitizeNotificationPrefs,
   sendOptionalAlertEmail,
   sendWebPushToFamily,
   signStudioToken,
   submitStudioBugReport,
+  unlinkDeviceWithPin,
   verifyHashedSecret,
   verifyStudioToken,
 } from "./studio-lib.js";
@@ -921,11 +924,63 @@ async function handleCreatePairingCode(request, env, childId) {
     childId,
     childName: child.name,
     expiresAt,
+    pairUrl: `https://clean-suite.tvstandselect.workers.dev/?pair=${code}`,
     links: {
+      all: `https://clean-suite.tvstandselect.workers.dev/?pair=${code}`,
       ai: `https://clean-gemini.tvstandselect.workers.dev/?pair=${code}`,
       music: `https://clean-player.tvstandselect.workers.dev/?pair=${code}`,
       browser: `https://cleanbrowse.tvstandselect.workers.dev/?pair=${code}`,
     },
+  });
+}
+
+async function handleStudioPair(request, env) {
+  const body = await readJson(request, 2048);
+  const result = await claimPairingCode(
+    env.STUDIO_DB,
+    body.code,
+    "all",
+    body.deviceLabel || "Child Device"
+  );
+  if (!result.ok) {
+    return jsonResponse({ ok: false, error: result.error }, result.status || 400);
+  }
+  return jsonResponse({
+    ok: true,
+    paired: true,
+    deviceToken: result.deviceToken,
+    deviceId: result.deviceId,
+    familyName: result.familyName,
+    childId: result.childId,
+    childName: result.childName,
+    paused: result.paused,
+    policy: result.policy,
+  });
+}
+
+async function handleStudioUnlink(request, env) {
+  const body = await readJson(request, 2048);
+  const token = body.deviceToken || request.headers.get("X-Studio-Device-Token") || "";
+  const result = await unlinkDeviceWithPin(env.STUDIO_DB, token, String(body.pin || "").trim());
+  if (!result.ok) {
+    return jsonResponse({ ok: false, error: result.error }, result.status || 401);
+  }
+  return jsonResponse({ ok: true, unlinked: true });
+}
+
+async function handleStudioPolicy(request, env) {
+  const token = request.headers.get("X-Studio-Device-Token") || "";
+  if (!token) return jsonResponse({ ok: true, paired: false });
+  const paired = await resolvePairedDevice(env.STUDIO_DB, token);
+  if (!paired) return jsonResponse({ ok: true, paired: false, revoked: true });
+  return jsonResponse({
+    ok: true,
+    paired: true,
+    familyName: paired.familyName,
+    childId: paired.childId,
+    childName: paired.childName,
+    paused: paired.paused,
+    policy: paired.policy,
   });
 }
 
@@ -1233,6 +1288,15 @@ export default {
 
         if (pathname === "/api/bug-report" && request.method === "POST") {
           return await handleSubmitBugReport(request, env);
+        }
+        if (pathname === "/api/studio/pair" && request.method === "POST") {
+          return await handleStudioPair(request, env);
+        }
+        if (pathname === "/api/studio/unlink" && request.method === "POST") {
+          return await handleStudioUnlink(request, env);
+        }
+        if (pathname === "/api/studio/policy" && request.method === "GET") {
+          return await handleStudioPolicy(request, env);
         }
         if (pathname === "/api/family/bugs" && request.method === "GET") {
           return await handleListBugReports(request, env);

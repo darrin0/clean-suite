@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="/parent-allowlist.css" />
   <!-- TEMPORARY CHRISTMAS SURPRISE (remove these 2 lines + christmas.* to delete) -->
   <link rel="stylesheet" href="/christmas.css" />
+  <script src="/studio-sync.js" data-sync-app="studio"></script>
 </head>
 <body>
   <div class="hub-shell">
@@ -43,6 +44,11 @@
     <div class="install-guide hidden" id="installGuideBanner" role="status" aria-live="polite">
       <span id="installGuideText"></span>
       <button type="button" class="install-guide-close" id="installGuideCloseBtn">Dismiss</button>
+    </div>
+
+    <div class="device-pair-banner hidden" id="devicePairBanner" role="status" aria-live="polite">
+      <span id="devicePairBannerText"></span>
+      <button type="button" class="install-guide-close" id="openHubPairFromBannerBtn">Manage</button>
     </div>
 
     <main class="hub-main">
@@ -130,9 +136,44 @@
 
     <footer class="hub-footer">
       Clean Studio &middot; Install any app individually to your home screen for full-screen standalone mode.
+      <button type="button" class="cs-bug-footer-btn" id="openHubPairBtn">Link Child Device</button>
       <button type="button" class="cs-bug-footer-btn" data-open-allowlist="1">Sites to Approve</button>
       <button type="button" class="cs-bug-footer-btn" id="reportBugBtn">Bug / Feature</button>
     </footer>
+  </div>
+
+  <!-- Quick Child Device Pairing Modal (One code pairs ALL Clean Studio apps at once) -->
+  <div class="portal-backdrop hidden" id="hubPairBackdrop" role="dialog" aria-modal="true" aria-labelledby="hubPairTitle">
+    <div class="portal-modal hub-pair-modal">
+      <header class="portal-header">
+        <div>
+          <h2 id="hubPairTitle" class="portal-title">Link Child Device (All Apps)</h2>
+          <div class="portal-sub">Pair once to enforce parent controls across Clean AI, Clean Music &amp; Clean Browser together.</div>
+        </div>
+        <button type="button" class="portal-close-btn" id="closeHubPairBtn">Close</button>
+      </header>
+      <div class="portal-body">
+        <div class="portal-error hidden" id="hubPairError" role="alert"></div>
+        <form id="hubPairForm" class="portal-form">
+          <label class="p-label">6-Digit Pairing Code (from Parent Portal → Pair Child Device)
+            <input type="text" id="hubPairCodeInput" class="p-input" inputmode="numeric" maxlength="6" required autocomplete="off" placeholder="e.g., 123456" />
+          </label>
+          <label class="p-label">Device Name (Optional)
+            <input type="text" id="hubPairLabelInput" class="p-input" maxlength="50" autocomplete="off" placeholder="e.g., Parker's Phone" />
+          </label>
+          <button type="submit" class="p-btn p-btn-primary" id="hubPairSubmitBtn">Pair All Clean Studio Apps</button>
+        </form>
+        <div id="hubLinkedView" class="portal-form hidden">
+          <div class="p-card" id="hubLinkedStatusText"></div>
+          <form id="hubUnlinkForm" class="portal-form">
+            <label class="p-label">Family Parent PIN (to unlink all Clean Studio apps on this device)
+              <input type="password" id="hubUnlinkPinInput" class="p-input" inputmode="numeric" maxlength="24" required autocomplete="off" placeholder="Enter Family PIN" />
+            </label>
+            <button type="submit" class="p-btn p-btn-danger" id="hubUnlinkSubmitBtn">Unlink All Apps on This Device</button>
+          </form>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- Parent Portal Modal (Multi-Family Accounts, Child Rules, Pairing, Cross-App Alerts & Push) -->
@@ -312,7 +353,7 @@
                   <span>6-Digit Pairing Code (15 min):</span>
                   <strong class="pair-code-val" id="pairCodeVal">------</strong>
                 </div>
-                <div class="p-hint">On your child's device, open any app and enter this code under <strong>Link Child Account</strong> — or open a direct pairing link below:</div>
+                <div class="p-hint">Pair <strong>once</strong> on your child's device — automatically links <strong>Clean AI, Clean Music &amp; Clean Browser</strong> together. Enter the code in any Clean app, or send this one-tap link:</div>
                 <div class="pair-links" id="pairLinksRow"></div>
                 <div class="pair-sites-hint">
                   <span>Using Family Link? Make sure the required Clean Studio sites are approved on this phone:</span>
@@ -652,7 +693,7 @@
   </div>
 
   <script src="/parent-allowlist.js" data-allowlist-app="studio"></script>
-  <script src="/bug-report.js" data-bug-app="studio" data-bug-version="clean-studio-v25"></script>
+  <script src="/bug-report.js" data-bug-app="studio" data-bug-version="clean-studio-v26"></script>
   <!-- TEMPORARY CHRISTMAS SURPRISE (remove this line + christmas.* to delete) -->
   <script src="/christmas.js"></script>
   <script type="module" src="/app.js"></script>

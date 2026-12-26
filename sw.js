@@ -1,4 +1,4 @@
-const CACHE_NAME = "clean-studio-v25";
+const CACHE_NAME = "clean-studio-v26";
 const SHELL_ASSETS = [
   "/",
   "/index.html",
@@ -7,6 +7,7 @@ const SHELL_ASSETS = [
   "/bug-report.js",
   "/parent-allowlist.css",
   "/parent-allowlist.js",
+  "/studio-sync.js",
   "/christmas.css",
   "/christmas.js",
   "/app.js",
