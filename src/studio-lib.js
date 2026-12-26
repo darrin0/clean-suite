@@ -947,7 +947,7 @@ export async function recordStudioActivityAndNotify(env, paired, event) {
 // Privacy-Safe In-App Bug Reporting (Zero PII, IP-Hash Rate Limited)
 // ============================================================================
 
-const VALID_BUG_APPS = new Set(["studio", "ai", "music", "browser", "tv"]);
+const VALID_BUG_APPS = new Set(["studio", "ai", "music", "browser", "tv", "code"]);
 const VALID_BUG_CATEGORIES = new Set(["bug", "feature", "install", "filter", "ui", "other"]);
 
 function scrubDiagnosticString(raw) {

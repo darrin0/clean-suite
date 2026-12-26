@@ -107,8 +107,85 @@ function wireAppInstallLinks() {
 wireAppInstallLinks();
 initAppShareAndCopyButtons();
 updateHubInstallUI();
+initSkinsMenu();
 initHubDevicePairing();
 initParentPortal();
+
+function initSkinsMenu() {
+  const wrap = document.getElementById("skinsMenuWrap");
+  const btn = document.getElementById("skinsMenuBtn");
+  const pop = document.getElementById("skinsPopover");
+  const defBtn = document.getElementById("skinDefaultBtn");
+  const custBtn = document.getElementById("skinCustomBtn");
+  const colorRow = document.getElementById("skinsColorRow");
+  const colorInput = document.getElementById("skinsColorInput");
+  const syncBtn = document.getElementById("skinsSyncAppsBtn");
+  if (!wrap || !btn || !pop || !window.CleanStudioCustomSkin) return;
+
+  const refreshUI = () => {
+    const st = window.CleanStudioCustomSkin.getState();
+    if (colorInput && st.color) colorInput.value = st.color;
+    if (defBtn) defBtn.classList.toggle("active", !st.active);
+    if (custBtn) custBtn.classList.toggle("active", st.active);
+    if (colorRow) colorRow.classList.toggle("hidden", !st.active);
+  };
+
+  btn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const isOpen = !pop.classList.contains("hidden");
+    pop.classList.toggle("hidden", isOpen);
+    btn.setAttribute("aria-expanded", String(!isOpen));
+    if (!isOpen) refreshUI();
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!pop.classList.contains("hidden") && !wrap.contains(e.target)) {
+      pop.classList.add("hidden");
+      btn.setAttribute("aria-expanded", "false");
+    }
+  });
+
+  if (defBtn) {
+    defBtn.addEventListener("click", () => {
+      window.CleanStudioCustomSkin.clear();
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) metaTheme.setAttribute("content", "#0f172a");
+      refreshUI();
+    });
+  }
+
+  if (custBtn) {
+    custBtn.addEventListener("click", () => {
+      const color = (colorInput && colorInput.value) || window.CleanStudioCustomSkin.getState().color;
+      window.CleanStudioCustomSkin.apply(color);
+      refreshUI();
+    });
+  }
+
+  if (colorInput) {
+    colorInput.addEventListener("input", (e) => {
+      window.CleanStudioCustomSkin.apply(e.target.value);
+      refreshUI();
+    });
+  }
+
+  if (syncBtn) {
+    syncBtn.addEventListener("click", () => {
+      const st = window.CleanStudioCustomSkin.getState();
+      const color = (colorInput && colorInput.value) || st.color;
+      window.CleanStudioCustomSkin.apply(color);
+      if (window.CleanStudioSync && window.CleanStudioSync.propagateSkin({ active: true, color })) {
+        return;
+      }
+      const orig = syncBtn.textContent;
+      syncBtn.textContent = "✓ Saved on Device";
+      setTimeout(() => { syncBtn.textContent = orig; }, 2000);
+    });
+  }
+
+  window.addEventListener("clean-custom-skin-change", refreshUI);
+  refreshUI();
+}
 
 function initAppShareAndCopyButtons() {
   const KIDS_APPS_TEXT = [
@@ -116,6 +193,7 @@ function initAppShareAndCopyButtons() {
     "• Clean AI: https://clean-ai.tvstandselect.workers.dev/install.html",
     "• Clean Music: https://clean-music.tvstandselect.workers.dev/install.html",
     "• Clean Browser: https://clean-browser.tvstandselect.workers.dev/install.html",
+    "• Clean Code: https://clean-code.tvstandselect.workers.dev/install.html",
   ].join("\n");
 
   const copyText = async (text, btn, doneLabel) => {
@@ -386,10 +464,12 @@ function initHubDevicePairing() {
   if (syncFlags.pairedAll) {
     const dev = getStored();
     renderDeviceStatus(
-      `✓ Paired ${dev?.childName || "this device"} across Clean AI, Clean Music & Clean Browser!`
+      `✓ Paired ${dev?.childName || "this device"} across all Clean Studio kid apps!`
     );
   } else if (syncFlags.unlinkedAll) {
     renderDeviceStatus("Device unlinked across all Clean Studio apps.");
+  } else if (syncFlags.skinSynced) {
+    renderDeviceStatus("✓ Custom skin color applied across Clean Studio apps!");
   } else {
     renderDeviceStatus();
   }

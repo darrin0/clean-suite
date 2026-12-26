@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="/bug-report.css" />
   <link rel="stylesheet" href="/parent-allowlist.css" />
   <script src="/studio-sync.js" data-sync-app="studio"></script>
+  <script src="/custom-skin.js"></script>
 </head>
 <body>
   <div class="hub-shell">
@@ -31,6 +32,23 @@
         </div>
       </div>
       <div class="header-btns">
+        <div class="skins-menu-wrap" id="skinsMenuWrap">
+          <button type="button" class="install-btn" id="skinsMenuBtn" aria-haspopup="true" aria-expanded="false" aria-controls="skinsPopover">
+            Skins
+          </button>
+          <div class="skins-popover hidden" id="skinsPopover" role="menu" aria-label="Skins menu">
+            <div class="skins-popover-title">App Skin</div>
+            <div class="skins-choice-row">
+              <button type="button" class="skins-choice-btn active" id="skinDefaultBtn">Default</button>
+              <button type="button" class="skins-choice-btn" id="skinCustomBtn">Custom Color</button>
+            </div>
+            <div class="skins-color-row hidden" id="skinsColorRow">
+              <label class="skins-color-label" for="skinsColorInput">Pick 1 color</label>
+              <input type="color" id="skinsColorInput" class="skins-color-input" value="#1e3a5f" aria-label="Choose custom background color" />
+              <button type="button" class="skins-sync-btn" id="skinsSyncAppsBtn">Apply to All Apps</button>
+            </div>
+          </div>
+        </div>
         <button type="button" class="portal-open-btn" id="openPortalBtn">
           <span>Parent Portal</span>
           <span class="alert-count-badge hidden" id="headerAlertBadge">0</span>
@@ -60,11 +78,11 @@
       <section class="share-kids-bar" aria-label="Share kids apps">
         <div class="share-kids-text">
           <div class="share-kids-title">Send Kids' Apps to a Child's Phone</div>
-          <div class="share-kids-sub">Share or copy Clean AI, Clean Music &amp; Clean Browser together (keep Clean Studio on parents' phones only).</div>
+          <div class="share-kids-sub">Share or copy Clean AI, Clean Music, Clean Browser &amp; Clean Code together (keep Clean Studio on parents' phones only).</div>
         </div>
         <div class="share-kids-actions">
-          <button type="button" class="share-btn share-btn-primary" id="shareAllKidsBtn">Share All 3 Apps</button>
-          <button type="button" class="share-btn" id="copyAllKidsBtn">Copy All 3 Links</button>
+          <button type="button" class="share-btn share-btn-primary" id="shareAllKidsBtn">Share All 4 Apps</button>
+          <button type="button" class="share-btn" id="copyAllKidsBtn">Copy All 4 Links</button>
         </div>
       </section>
 
@@ -126,6 +144,26 @@
             <a class="card-btn card-btn-install" href="https://clean-browser.tvstandselect.workers.dev/install.html">Install</a>
             <button type="button" class="card-btn card-btn-share" data-share-app="Clean Browser" data-share-url="https://clean-browser.tvstandselect.workers.dev/install.html">Share</button>
             <button type="button" class="card-btn card-btn-copy" data-copy-app="Clean Browser" data-copy-url="https://clean-browser.tvstandselect.workers.dev/install.html">Copy Link</button>
+          </div>
+        </article>
+
+        <article class="app-card card-code">
+          <div class="card-top">
+            <img class="brand-logo" src="/icons/logo-code.png" alt="" aria-hidden="true" width="54" height="54" />
+            <div class="card-titles">
+              <h3 class="card-name">Clean Code</h3>
+              <span class="card-tag tag-code">Game Maker Hub</span>
+            </div>
+          </div>
+          <p class="card-desc">
+            Build and play 2D geometric games in a locked offline sandbox with starter templates, touch arcade controls, and zero external media.
+          </p>
+          <div class="card-meta">Sandboxed Runner · No Network</div>
+          <div class="card-actions">
+            <a class="card-btn card-btn-open btn-code" href="https://clean-code.tvstandselect.workers.dev">Open</a>
+            <a class="card-btn card-btn-install" href="https://clean-code.tvstandselect.workers.dev/install.html">Install</a>
+            <button type="button" class="card-btn card-btn-share" data-share-app="Clean Code" data-share-url="https://clean-code.tvstandselect.workers.dev/install.html">Share</button>
+            <button type="button" class="card-btn card-btn-copy" data-copy-app="Clean Code" data-copy-url="https://clean-code.tvstandselect.workers.dev/install.html">Copy Link</button>
           </div>
         </article>
 
@@ -727,7 +765,7 @@
   </div>
 
   <script src="/parent-allowlist.js" data-allowlist-app="studio"></script>
-  <script src="/bug-report.js" data-bug-app="studio" data-bug-version="clean-studio-v33"></script>
+  <script src="/bug-report.js" data-bug-app="studio" data-bug-version="clean-studio-v34"></script>
   <script type="module" src="/app.js"></script>
 </body>
 </html>

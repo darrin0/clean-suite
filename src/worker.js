@@ -50,6 +50,7 @@ const ALLOWED_ICONS = new Set([
   "/icons/logo-ai.png",
   "/icons/logo-music.png",
   "/icons/logo-browser.png",
+  "/icons/logo-code.png",
   "/icons/logo-tv.png",
 ]);
 const BLOCKED_MEDIA_EXTENSIONS =
