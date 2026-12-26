@@ -105,9 +105,105 @@ function wireAppInstallLinks() {
 }
 
 wireAppInstallLinks();
+initAppShareAndCopyButtons();
 updateHubInstallUI();
 initHubDevicePairing();
 initParentPortal();
+
+function initAppShareAndCopyButtons() {
+  const KIDS_APPS_TEXT = [
+    "Clean Studio Kids' Apps (open each link on your child's phone to install):",
+    "• Clean AI: https://clean-ai.tvstandselect.workers.dev/install.html",
+    "• Clean Music: https://clean-music.tvstandselect.workers.dev/install.html",
+    "• Clean Browser: https://clean-browser.tvstandselect.workers.dev/install.html",
+  ].join("\n");
+
+  const copyText = async (text, btn, doneLabel) => {
+    const orig = btn.dataset.origLabel || btn.textContent;
+    btn.dataset.origLabel = orig;
+    let ok = false;
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        await navigator.clipboard.writeText(text);
+        ok = true;
+      }
+    } catch {}
+    if (!ok) {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.className = "cs-allow-copy-ta";
+        ta.setAttribute("readonly", "readonly");
+        document.body.appendChild(ta);
+        ta.select();
+        ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+      } catch {}
+    }
+    btn.textContent = ok ? (doneLabel || "✓ Copied!") : "Copy failed";
+    if (ok) btn.classList.add("is-copied");
+    clearTimeout(btn._copyTimer);
+    btn._copyTimer = setTimeout(() => {
+      btn.textContent = orig;
+      btn.classList.remove("is-copied");
+    }, 2000);
+  };
+
+  const shareOrCopy = async ({ title, text, url }, btn, fallbackLabel) => {
+    if (navigator.share && typeof navigator.share === "function") {
+      try {
+        const shareData = { title, text };
+        if (url) shareData.url = url;
+        await navigator.share(shareData);
+        return;
+      } catch (err) {
+        if (err && err.name === "AbortError") return;
+      }
+    }
+    const copyPayload = url ? `${text}\n${url}` : text;
+    await copyText(copyPayload, btn, fallbackLabel || "✓ Copied!");
+  };
+
+  const shareAllBtn = document.getElementById("shareAllKidsBtn");
+  const copyAllBtn = document.getElementById("copyAllKidsBtn");
+  if (shareAllBtn) {
+    shareAllBtn.addEventListener("click", () =>
+      shareOrCopy(
+        { title: "Clean Studio Kids' Apps", text: KIDS_APPS_TEXT },
+        shareAllBtn,
+        "✓ Copied All 3!"
+      )
+    );
+  }
+  if (copyAllBtn) {
+    copyAllBtn.addEventListener("click", () =>
+      copyText(KIDS_APPS_TEXT, copyAllBtn, "✓ Copied All 3!")
+    );
+  }
+
+  document.querySelectorAll("[data-share-url]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const appName = btn.getAttribute("data-share-app") || "Clean Studio App";
+      const url = btn.getAttribute("data-share-url") || "";
+      shareOrCopy(
+        {
+          title: `Install ${appName}`,
+          text: `Open this link on your child's phone to install ${appName}:`,
+          url,
+        },
+        btn,
+        "✓ Copied!"
+      );
+    });
+  });
+
+  document.querySelectorAll("[data-copy-url]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const url = btn.getAttribute("data-copy-url") || "";
+      copyText(url, btn, "✓ Copied!");
+    });
+  });
+}
 
 // ============================================================================
 // Hub-Level Unified Child Device Pairing (Pairs ALL Clean Studio Apps Together)

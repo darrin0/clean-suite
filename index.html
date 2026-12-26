@@ -57,6 +57,17 @@
         </p>
       </section>
 
+      <section class="share-kids-bar" aria-label="Share kids apps">
+        <div class="share-kids-text">
+          <div class="share-kids-title">Send Kids' Apps to a Child's Phone</div>
+          <div class="share-kids-sub">Share or copy Clean AI, Clean Music &amp; Clean Browser together (keep Clean Studio on parents' phones only).</div>
+        </div>
+        <div class="share-kids-actions">
+          <button type="button" class="share-btn share-btn-primary" id="shareAllKidsBtn">Share All 3 Apps</button>
+          <button type="button" class="share-btn" id="copyAllKidsBtn">Copy All 3 Links</button>
+        </div>
+      </section>
+
       <section class="apps-grid" aria-label="Clean Studio Applications">
         <article class="app-card card-ai">
           <div class="card-top">
@@ -71,8 +82,10 @@
           </p>
           <div class="card-meta">Zero Images · 13 Safety Filters</div>
           <div class="card-actions">
-            <a class="card-btn card-btn-open btn-ai" href="https://clean-gemini.tvstandselect.workers.dev">Open</a>
-            <a class="card-btn card-btn-install" href="https://clean-gemini.tvstandselect.workers.dev/install.html">Install</a>
+            <a class="card-btn card-btn-open btn-ai" href="https://clean-ai.tvstandselect.workers.dev">Open</a>
+            <a class="card-btn card-btn-install" href="https://clean-ai.tvstandselect.workers.dev/install.html">Install</a>
+            <button type="button" class="card-btn card-btn-share" data-share-app="Clean AI" data-share-url="https://clean-ai.tvstandselect.workers.dev/install.html">Share</button>
+            <button type="button" class="card-btn card-btn-copy" data-copy-app="Clean AI" data-copy-url="https://clean-ai.tvstandselect.workers.dev/install.html">Copy Link</button>
           </div>
         </article>
 
@@ -89,8 +102,10 @@
           </p>
           <div class="card-meta">No Album Art · Clean Lyrics</div>
           <div class="card-actions">
-            <a class="card-btn card-btn-open btn-music" href="https://clean-player.tvstandselect.workers.dev">Open</a>
-            <a class="card-btn card-btn-install" href="https://clean-player.tvstandselect.workers.dev/install.html">Install</a>
+            <a class="card-btn card-btn-open btn-music" href="https://clean-music.tvstandselect.workers.dev">Open</a>
+            <a class="card-btn card-btn-install" href="https://clean-music.tvstandselect.workers.dev/install.html">Install</a>
+            <button type="button" class="card-btn card-btn-share" data-share-app="Clean Music" data-share-url="https://clean-music.tvstandselect.workers.dev/install.html">Share</button>
+            <button type="button" class="card-btn card-btn-copy" data-copy-app="Clean Music" data-copy-url="https://clean-music.tvstandselect.workers.dev/install.html">Copy Link</button>
           </div>
         </article>
 
@@ -107,8 +122,10 @@
           </p>
           <div class="card-meta">Zero Media · Profanity Blocked</div>
           <div class="card-actions">
-            <a class="card-btn card-btn-open btn-browse" href="https://cleanbrowse.tvstandselect.workers.dev">Open</a>
-            <a class="card-btn card-btn-install" href="https://cleanbrowse.tvstandselect.workers.dev/install.html">Install</a>
+            <a class="card-btn card-btn-open btn-browse" href="https://clean-browser.tvstandselect.workers.dev">Open</a>
+            <a class="card-btn card-btn-install" href="https://clean-browser.tvstandselect.workers.dev/install.html">Install</a>
+            <button type="button" class="card-btn card-btn-share" data-share-app="Clean Browser" data-share-url="https://clean-browser.tvstandselect.workers.dev/install.html">Share</button>
+            <button type="button" class="card-btn card-btn-copy" data-copy-app="Clean Browser" data-copy-url="https://clean-browser.tvstandselect.workers.dev/install.html">Copy Link</button>
           </div>
         </article>
 
@@ -127,6 +144,8 @@
           <div class="card-actions">
             <a class="card-btn card-btn-open btn-tv" href="https://clean-tv.tvstandselect.workers.dev">Open</a>
             <a class="card-btn card-btn-install" href="https://clean-tv.tvstandselect.workers.dev/install.html">Install</a>
+            <button type="button" class="card-btn card-btn-share" data-share-app="Clean TV" data-share-url="https://clean-tv.tvstandselect.workers.dev/install.html">Share</button>
+            <button type="button" class="card-btn card-btn-copy" data-copy-app="Clean TV" data-copy-url="https://clean-tv.tvstandselect.workers.dev/install.html">Copy Link</button>
           </div>
         </article>
       </section>
@@ -691,7 +710,7 @@
   </div>
 
   <script src="/parent-allowlist.js" data-allowlist-app="studio"></script>
-  <script src="/bug-report.js" data-bug-app="studio" data-bug-version="clean-studio-v28"></script>
+  <script src="/bug-report.js" data-bug-app="studio" data-bug-version="clean-studio-v29"></script>
   <script type="module" src="/app.js"></script>
 </body>
 </html>

@@ -314,6 +314,97 @@ body {
   border-color: var(--text-muted);
 }
 
+.card-btn-share,
+.card-btn-copy {
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 12.5px;
+  padding: 7px 10px;
+  background-color: #ffffff;
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+}
+
+.card-btn-share:hover,
+.card-btn-copy:hover {
+  background-color: #f1f5f9;
+  color: var(--text);
+  border-color: #94a3b8;
+}
+
+.card-btn-share.is-copied,
+.card-btn-copy.is-copied,
+.share-btn.is-copied {
+  background-color: #dcfce7 !important;
+  border-color: #86efac !important;
+  color: #166534 !important;
+}
+
+.share-kids-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 13px 15px;
+  margin-bottom: 16px;
+}
+
+.share-kids-text {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.share-kids-title {
+  font-size: 14.5px;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.share-kids-sub {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.share-kids-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+.share-btn {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: #f8fafc;
+  color: var(--text);
+  border-radius: 10px;
+  padding: 8px 13px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.share-btn:hover {
+  background: #e2e8f0;
+}
+
+.share-btn-primary {
+  background: var(--suite);
+  border-color: var(--suite);
+  color: #ffffff;
+}
+
+.share-btn-primary:hover {
+  background: #1e293b;
+}
+
 .hub-footer {
   padding: 16px 0 20px;
   border-top: 1px solid var(--border);

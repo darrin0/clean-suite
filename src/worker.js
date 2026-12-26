@@ -435,7 +435,7 @@ async function handleCreateCoParentInvite(request, env) {
     code,
     formattedCode,
     expiresAt,
-    inviteLink: `https://clean-suite.tvstandselect.workers.dev/?invite=${code}`,
+    inviteLink: `https://clean-studio.tvstandselect.workers.dev/?invite=${code}`,
   });
 }
 
@@ -925,12 +925,12 @@ async function handleCreatePairingCode(request, env, childId) {
     childId,
     childName: child.name,
     expiresAt,
-    pairUrl: `https://clean-gemini.tvstandselect.workers.dev/?pair=${code}`,
+    pairUrl: `https://clean-ai.tvstandselect.workers.dev/?pair=${code}`,
     links: {
-      all: `https://clean-gemini.tvstandselect.workers.dev/?pair=${code}`,
-      ai: `https://clean-gemini.tvstandselect.workers.dev/?pair=${code}`,
-      music: `https://clean-player.tvstandselect.workers.dev/?pair=${code}`,
-      browser: `https://cleanbrowse.tvstandselect.workers.dev/?pair=${code}`,
+      all: `https://clean-ai.tvstandselect.workers.dev/?pair=${code}`,
+      ai: `https://clean-ai.tvstandselect.workers.dev/?pair=${code}`,
+      music: `https://clean-music.tvstandselect.workers.dev/?pair=${code}`,
+      browser: `https://clean-browser.tvstandselect.workers.dev/?pair=${code}`,
     },
   });
 }

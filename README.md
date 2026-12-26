@@ -4,10 +4,10 @@
 
 | App | Monogram | Color | Live URL | Local Folder |
 |---|---|---|---|---|
-| **Clean Studio** | `CS` | Slate `#0f172a` | https://clean-suite.tvstandselect.workers.dev | `clean-suite` |
-| **Clean AI** | `CA` | Deep Violet `#6d28d9` | https://clean-gemini.tvstandselect.workers.dev | `clean-gemini` |
-| **Clean Music** | `CM` | Emerald `#15803d` | https://clean-player.tvstandselect.workers.dev | `clean-player` |
-| **Clean Browser** | `CB` | Royal Blue `#1d4ed8` | https://cleanbrowse.tvstandselect.workers.dev | `CleanBrowse` |
+| **Clean Studio** | `CS` | Slate `#0f172a` | https://clean-studio.tvstandselect.workers.dev | `clean-suite` |
+| **Clean AI** | `CA` | Deep Violet `#6d28d9` | https://clean-ai.tvstandselect.workers.dev | `clean-gemini` |
+| **Clean Music** | `CM` | Emerald `#15803d` | https://clean-music.tvstandselect.workers.dev | `clean-player` |
+| **Clean Browser** | `CB` | Royal Blue `#1d4ed8` | https://clean-browser.tvstandselect.workers.dev | `CleanBrowse` |
 | **Clean TV** | `CT` | Burnt Orange `#c2410c` | https://clean-tv.tvstandselect.workers.dev | `clean-tv` |
 
 ---

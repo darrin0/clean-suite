@@ -1191,7 +1191,7 @@ export function initParentPortal() {
     if (!child) return;
     try {
       const res = await api(`/api/family/children/${encodeURIComponent(child.id)}/pair`, { method: "POST" });
-      const unifiedUrl = res.pairUrl || (res.links && res.links.all) || `https://clean-gemini.tvstandselect.workers.dev/?pair=${res.code}`;
+      const unifiedUrl = res.pairUrl || (res.links && res.links.all) || `https://clean-ai.tvstandselect.workers.dev/?pair=${res.code}`;
       pEls.pairCodeVal.textContent = res.code;
       pEls.pairLinksRow.replaceChildren();
 
