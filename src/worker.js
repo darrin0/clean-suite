@@ -10,6 +10,7 @@ import {
   getOrCreateVapidKeys,
   hashSecret,
   resolvePairedDevice,
+  resolveStudioAccess,
   sanitizeChildPolicy,
   sanitizeNotificationPrefs,
   sendOptionalAlertEmail,
@@ -924,9 +925,9 @@ async function handleCreatePairingCode(request, env, childId) {
     childId,
     childName: child.name,
     expiresAt,
-    pairUrl: `https://clean-suite.tvstandselect.workers.dev/?pair=${code}`,
+    pairUrl: `https://clean-gemini.tvstandselect.workers.dev/?pair=${code}`,
     links: {
-      all: `https://clean-suite.tvstandselect.workers.dev/?pair=${code}`,
+      all: `https://clean-gemini.tvstandselect.workers.dev/?pair=${code}`,
       ai: `https://clean-gemini.tvstandselect.workers.dev/?pair=${code}`,
       music: `https://clean-player.tvstandselect.workers.dev/?pair=${code}`,
       browser: `https://cleanbrowse.tvstandselect.workers.dev/?pair=${code}`,
@@ -971,11 +972,12 @@ async function handleStudioUnlink(request, env) {
 async function handleStudioPolicy(request, env) {
   const token = request.headers.get("X-Studio-Device-Token") || "";
   if (!token) return jsonResponse({ ok: true, paired: false });
-  const paired = await resolvePairedDevice(env.STUDIO_DB, token);
+  const paired = await resolveStudioAccess(env, token);
   if (!paired) return jsonResponse({ ok: true, paired: false, revoked: true });
   return jsonResponse({
     ok: true,
     paired: true,
+    isParent: Boolean(paired.isParent),
     familyName: paired.familyName,
     childId: paired.childId,
     childName: paired.childName,
